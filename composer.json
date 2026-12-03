@@ -1,0 +1,14 @@
+{
+  "name": "caremillc/framework",
+  "description": "The Careminate PHP framework",
+  "type": "library",
+  "license": "MIT",
+  "require": {
+    "php": "^8.4"
+  },
+  "autoload": {
+    "psr-4": {
+      "Careminate\\": "src/"
+    }
+  }
+}
