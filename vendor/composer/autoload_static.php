@@ -21,6 +21,7 @@ class ComposerStaticInite210996cc7487a9eab45c71c318ddecd
     );
 
     public static $classMap = array (
+        'Careminate\\Foundation\\Application' => __DIR__ . '/../..' . '/src/Foundation/Application.php',
         'Composer\\InstalledVersions' => __DIR__ . '/..' . '/composer/InstalledVersions.php',
     );
 
