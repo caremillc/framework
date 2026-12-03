@@ -1,1 +1,29 @@
-/vendor
+# Composer
+/vendor/
+
+# Testing
+/.phpunit.cache/
+/.phpunit.result.cache
+/coverage/
+
+# Development tooling
+/.php-cs-fixer.cache
+/.phpstan.cache/
+
+# Environment and secrets
+/.env
+/.env.*
+!/.env.example
+
+# IDE
+/.idea/
+/.vscode/
+
+# Operating system
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Temporary files
+*.log
+*.tmp

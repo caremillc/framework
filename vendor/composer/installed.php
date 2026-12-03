@@ -3,7 +3,7 @@
         'name' => 'caremillc/framework',
         'pretty_version' => 'dev-main',
         'version' => 'dev-main',
-        'reference' => '1b474c30eed2781905535b9e0281abdaf11de75c',
+        'reference' => '24391d24a5916ede9706783e1bea1a114cc3ef08',
         'type' => 'library',
         'install_path' => __DIR__ . '/../../',
         'aliases' => array(),
@@ -13,7 +13,7 @@
         'caremillc/framework' => array(
             'pretty_version' => 'dev-main',
             'version' => 'dev-main',
-            'reference' => '1b474c30eed2781905535b9e0281abdaf11de75c',
+            'reference' => '24391d24a5916ede9706783e1bea1a114cc3ef08',
             'type' => 'library',
             'install_path' => __DIR__ . '/../../',
             'aliases' => array(),
