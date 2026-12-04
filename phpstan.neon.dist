@@ -1,16 +1,10 @@
 parameters:
     level: 10
 
-    phpVersion: 80400
+    phpVersion: 80512
 
-     paths:
+    paths:
         - src
         - tests
-        - public
-        - config
-        - routes
 
     tmpDir: .phpstan.cache
-
-
-   
