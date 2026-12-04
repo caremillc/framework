@@ -11,7 +11,6 @@ final class Application
     # The base path of the application
     private readonly string $basePath;
 
-     
     public function __construct(string $basePath)
     {
         $resolved = realpath($basePath);
