@@ -3,8 +3,14 @@ parameters:
 
     phpVersion: 80400
 
-    paths:
+     paths:
         - src
         - tests
+        - public
+        - config
+        - routes
 
     tmpDir: .phpstan.cache
+
+
+   
