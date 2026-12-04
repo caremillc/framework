@@ -8,8 +8,10 @@ use InvalidArgumentException;
 
 final class Application
 {
+    # The base path of the application
     private readonly string $basePath;
 
+     
     public function __construct(string $basePath)
     {
         $resolved = realpath($basePath);
@@ -23,6 +25,7 @@ final class Application
         $this->basePath = $resolved;
     }
 
+    # Get the base path of the application
     public function basePath(): string
     {
         return $this->basePath;
