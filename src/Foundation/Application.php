@@ -7,6 +7,8 @@ namespace Careminate\Foundation;
 use Careminate\Config\Contract\RepositoryInterface;
 use Careminate\Config\Repository;
 use Careminate\Container\Container;
+use Careminate\Environment\Contract\RepositoryInterface as EnvironmentRepositoryInterface;
+use Careminate\Environment\Repository as EnvironmentRepository;
 use Careminate\Foundation\Contract\ServiceProviderInterface;
 use Careminate\Foundation\Exception\ApplicationBootException;
 use Careminate\Foundation\Exception\ServiceProviderException;
@@ -167,6 +169,7 @@ final class Application
         return array_values($this->providers);
     }
 
+
     private function registerCoreInstances(): void
     {
         $this->container->instance(
@@ -197,6 +200,21 @@ final class Application
         $this->container->alias(
             'config',
             Repository::class
+        );
+
+        $this->container->instance(
+            EnvironmentRepository::class,
+            new EnvironmentRepository()
+        );
+
+        $this->container->alias(
+            EnvironmentRepositoryInterface::class,
+            EnvironmentRepository::class
+        );
+
+        $this->container->alias(
+            'env',
+            EnvironmentRepository::class
         );
     }
 
@@ -272,6 +290,16 @@ final class Application
     {
         return $this->container->make(
             RepositoryInterface::class
+        );
+    }
+
+    /**
+ * Get the application's environment repository.
+ */
+    public function environment(): EnvironmentRepositoryInterface
+    {
+        return $this->container->make(
+            EnvironmentRepositoryInterface::class
         );
     }
 }
