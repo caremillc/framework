@@ -146,29 +146,9 @@ final class Container implements ContainerInterface
             return $this->resolved[$id];
         }
 
-        // if (isset($this->resolving[$id])) {
-        //     $chain = array_map(
-        //         static fn (string|int $entry): string => (string) $entry,
-        //         array_keys($this->resolving)
-        //     );
-
-        //     $chain[] = $id;
-
-        //     throw new CircularDependencyException(
-        //         sprintf(
-        //             'Circular dependency detected: %s.',
-        //             implode(' -> ', $chain)
-        //         )
-        //     );
-        // }
-
         $this->beginResolution($id);
 
-        // $factory = $this->bindings[$id];
-
         $factory = $this->bindings[$id];
-
-        $this->resolving[$id] = true;
 
         try {
             $value = $factory($this);
