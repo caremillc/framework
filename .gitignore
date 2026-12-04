@@ -9,6 +9,10 @@
 # Development tooling
 /.php-cs-fixer.cache
 /.phpstan.cache/
+/phpunit.xml
+/phpstan.neon
+/.php-cs-fixer.php
+/coverage/
 
 # Environment and secrets
 /.env
@@ -27,3 +31,7 @@ Desktop.ini
 # Temporary files
 *.log
 *.tmp
+
+
+
+
