@@ -4,11 +4,55 @@
   "type": "library",
   "license": "MIT",
   "require": {
-    "php": "^8.4"
+    "php": "^8.5.12",
+    "psr/container": "^2.0.2"
+  },
+  "require-dev": {
+    "friendsofphp/php-cs-fixer": "^3.95",
+    "php-parallel-lint/php-parallel-lint": "^1.4",
+    "phpstan/phpstan": "^2.2",
+    "phpunit/phpunit": "^13.4"
   },
   "autoload": {
     "psr-4": {
       "Careminate\\": "src/"
     }
+  },
+  "autoload-dev": {
+    "psr-4": {
+      "Careminate\\Tests\\": "tests/"
+    }
+  },
+  "config": {
+    "platform": {
+      "php": "8.5.12"
+    },
+    "sort-packages": true
+  },
+  "minimum-stability": "stable",
+  "prefer-stable": true,
+  "scripts": {
+    "test": "phpunit",
+    "analyse": "phpstan analyse --no-progress",
+    "lint": "parallel-lint src tests .php-cs-fixer.dist.php",
+    "style": "php-cs-fixer fix --dry-run --diff",
+    "style:fix": "php-cs-fixer fix",
+    "check": [
+      "@composer validate --strict",
+      "@composer check-platform-reqs",
+      "@composer dump-autoload --optimize --strict-psr",
+      "@lint",
+      "@style",
+      "@analyse",
+      "@test"
+    ]
+  },
+  "scripts-descriptions": {
+    "test": "Run the automated test suite.",
+    "analyse": "Run PHPStan static analysis.",
+    "lint": "Check PHP source syntax.",
+    "style": "Check coding standards without modifying files.",
+    "style:fix": "Automatically fix coding-standard violations.",
+    "check": "Run all framework quality gates."
   }
 }
