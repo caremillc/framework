@@ -31,7 +31,7 @@ final class ContainerTest extends TestCase
 
         $container->bind(
             'service',
-            static fn(ContainerInterface $container): string => 'value'
+            static fn (ContainerInterface $container): string => 'value'
         );
 
         self::assertTrue($container->has('service'));
@@ -60,7 +60,7 @@ final class ContainerTest extends TestCase
 
         $container->bind(
             'service',
-            static fn(ContainerInterface $container): stdClass => new stdClass()
+            static fn (ContainerInterface $container): stdClass => new stdClass()
         );
 
         self::assertNotSame(
@@ -131,7 +131,7 @@ final class ContainerTest extends TestCase
 
         $container->bind(
             'service',
-            static fn(ContainerInterface $container): mixed => $container->get('dependency')
+            static fn (ContainerInterface $container): mixed => $container->get('dependency')
         );
 
         self::assertSame(
@@ -146,7 +146,7 @@ final class ContainerTest extends TestCase
 
         $container->bind(
             'nullable',
-            static fn(ContainerInterface $container): null => null
+            static fn (ContainerInterface $container): null => null
         );
 
         self::assertTrue($container->has('nullable'));
@@ -159,7 +159,7 @@ final class ContainerTest extends TestCase
 
         $container->bind(
             'service',
-            static fn(ContainerInterface $container): stdClass => new stdClass()
+            static fn (ContainerInterface $container): stdClass => new stdClass()
         );
 
         $instance = new stdClass();
@@ -180,7 +180,7 @@ final class ContainerTest extends TestCase
 
         $container->bind(
             'service',
-            static fn(ContainerInterface $container): string => 'replacement'
+            static fn (ContainerInterface $container): string => 'replacement'
         );
 
         self::assertSame(
@@ -220,7 +220,7 @@ final class ContainerTest extends TestCase
 
         $container->bind(
             'service',
-            static fn(ContainerInterface $container): mixed => $container->get('missing')
+            static fn (ContainerInterface $container): mixed => $container->get('missing')
         );
 
         try {
@@ -246,7 +246,7 @@ final class ContainerTest extends TestCase
 
         $container->bind(
             'service',
-            static fn(ContainerInterface $container): mixed => $container->get('service')
+            static fn (ContainerInterface $container): mixed => $container->get('service')
         );
 
         $this->expectException(
@@ -266,12 +266,12 @@ final class ContainerTest extends TestCase
 
         $container->bind(
             'a',
-            static fn(ContainerInterface $container): mixed => $container->get('b')
+            static fn (ContainerInterface $container): mixed => $container->get('b')
         );
 
         $container->bind(
             'b',
-            static fn(ContainerInterface $container): mixed => $container->get('a')
+            static fn (ContainerInterface $container): mixed => $container->get('a')
         );
 
         $this->expectException(
@@ -330,7 +330,7 @@ final class ContainerTest extends TestCase
 
         $container->bind(
             '',
-            static fn(ContainerInterface $container): stdClass => new stdClass()
+            static fn (ContainerInterface $container): stdClass => new stdClass()
         );
     }
 
