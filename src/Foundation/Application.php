@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Careminate\Foundation;
 
+use Careminate\Config\Contract\RepositoryInterface;
+use Careminate\Config\Repository;
 use Careminate\Container\Container;
 use Careminate\Foundation\Contract\ServiceProviderInterface;
 use Careminate\Foundation\Exception\ApplicationBootException;
@@ -181,7 +183,23 @@ final class Application
             ContainerInterface::class,
             Container::class
         );
+
+        $this->container->instance(
+            Repository::class,
+            new Repository()
+        );
+
+        $this->container->alias(
+            RepositoryInterface::class,
+            Repository::class
+        );
+
+        $this->container->alias(
+            'config',
+            Repository::class
+        );
     }
+
 
     /**
      * Get the current application lifecycle state.
@@ -245,5 +263,15 @@ final class Application
         }
 
         $this->state = ApplicationState::BOOTED;
+    }
+
+    /**
+     * Get the application's configuration repository.
+     */
+    public function config(): RepositoryInterface
+    {
+        return $this->container->make(
+            RepositoryInterface::class
+        );
     }
 }
