@@ -12,6 +12,7 @@ use Careminate\Exception\ExceptionServiceProvider;
 use Careminate\Foundation\Application;
 use Careminate\Http\HttpServiceProvider;
 use Careminate\Http\Middleware\ExceptionHandlingMiddleware;
+use Careminate\Log\LogServiceProvider;
 use PHPUnit\Framework\TestCase;
 
 final class ExceptionServiceProviderTest extends TestCase
@@ -27,11 +28,16 @@ final class ExceptionServiceProviderTest extends TestCase
         );
 
         $application->register(
+            LogServiceProvider::class
+        );
+
+        $application->register(
             ExceptionServiceProvider::class
         );
 
         return $application;
     }
+
 
     public function testRegistersExceptionHandler(): void
     {

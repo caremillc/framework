@@ -5,6 +5,10 @@ declare(strict_types=1);
 namespace Careminate\Tests\Unit\Http\Handler;
 
 use Careminate\Config\Repository;
+use Careminate\Container\Container;
+use Careminate\Controller\ArgumentResolver;
+use Careminate\Controller\ControllerDispatcher;
+use Careminate\Controller\Exception\ControllerDispatchException;
 use Careminate\Exception\ExceptionHandler;
 use Careminate\Http\Handler\RoutingRequestHandler;
 use Careminate\Http\ResponseFactory;
@@ -12,7 +16,6 @@ use Careminate\Routing\RouteCollection;
 use Careminate\Routing\RouteMatch;
 use Careminate\Routing\Router;
 use Careminate\Tests\Fixtures\Exception\RecordingExceptionReporter;
-use LogicException;
 use Nyholm\Psr7\Factory\Psr17Factory;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
@@ -43,13 +46,26 @@ final class RoutingRequestHandlerTest extends TestCase
             $this->factory
         );
 
+        $container = new Container();
+
+        $container->instance(
+            ResponseFactory::class,
+            $this->responses
+        );
+
         $this->handler = new RoutingRequestHandler(
             $this->router,
             new ExceptionHandler(
                 $this->responses,
                 new RecordingExceptionReporter(),
                 new Repository()
-            )
+            ),
+            new ControllerDispatcher(
+                $container,
+                new ArgumentResolver($container),
+                $this->responses
+            ),
+            $container
         );
     }
 
@@ -204,36 +220,47 @@ final class RoutingRequestHandlerTest extends TestCase
         );
     }
 
-    public function testRejectsUnsupportedControllerDispatch(): void
+
+    public function testRejectsUnknownController(): void
     {
         $this->router->get(
             '/',
-            'HomeController'
+            'NonexistentController'
         );
 
-        $this->expectException(LogicException::class);
+        $this->expectException(
+            ControllerDispatchException::class
+        );
 
         $this->expectExceptionMessage(
-            'Controller dispatch is not implemented.'
+            'Controller "NonexistentController" does not exist.'
         );
 
-        $this->handler->handle($this->request());
+        $this->handler->handle(
+            $this->request()
+        );
     }
+
+
 
     public function testRejectsInvalidHandlerResponse(): void
     {
         $this->router->get(
             '/',
-            static fn (): string => 'Invalid response'
+            static fn (): int => 42
         );
 
-        $this->expectException(LogicException::class);
+        $this->expectException(
+            ControllerDispatchException::class
+        );
 
         $this->expectExceptionMessage(
-            'Route handlers must return a PSR-7 response.'
+            'Unsupported controller return type "int".'
         );
 
-        $this->handler->handle($this->request());
+        $this->handler->handle(
+            $this->request()
+        );
     }
 
     public function testPropagatesHandlerExceptions(): void

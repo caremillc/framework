@@ -4,13 +4,15 @@ declare(strict_types=1);
 
 namespace Careminate\Http\Handler;
 
+use Careminate\Container\Container;
+use Careminate\Controller\Contract\DispatcherInterface;
 use Careminate\Exception\Contract\ExceptionHandlerInterface;
+use Careminate\Http\Middleware\CallableRequestHandler;
+use Careminate\Http\Middleware\MiddlewarePipeline;
 use Careminate\Routing\Contract\RouterInterface;
 use Careminate\Routing\Exception\MethodNotAllowedException;
 use Careminate\Routing\Exception\RouteNotFoundException;
 use Careminate\Routing\RouteMatch;
-use Closure;
-use LogicException;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
@@ -19,7 +21,9 @@ final class RoutingRequestHandler implements RequestHandlerInterface
 {
     public function __construct(
         private readonly RouterInterface $router,
-        private readonly ExceptionHandlerInterface $exceptions
+        private readonly ExceptionHandlerInterface $exceptions,
+        private readonly DispatcherInterface $dispatcher,
+        private readonly Container $container
     ) {
     }
 
@@ -39,31 +43,45 @@ final class RoutingRequestHandler implements RequestHandlerInterface
         }
 
         $request = $request
-            ->withAttribute(RouteMatch::class, $match)
+            ->withAttribute(
+                RouteMatch::class,
+                $match
+            )
             ->withAttribute(
                 'route.parameters',
                 $match->parameters()
             );
 
-        $handler = $match->route()->handler();
+        $middleware = $match->route()->middleware();
 
-        if (!$handler instanceof Closure) {
-            throw new LogicException(
-                'Controller dispatch is not implemented.'
+        if ($middleware === []) {
+            return $this->dispatcher->dispatch(
+                $match,
+                $request
             );
         }
 
-        $response = $handler(
-            $request,
-            $match->parameters()
+        $pipeline = new MiddlewarePipeline(
+            $this->container
         );
 
-        if (!$response instanceof ResponseInterface) {
-            throw new LogicException(
-                'Route handlers must return a PSR-7 response.'
-            );
+        foreach ($middleware as $entry) {
+            $pipeline->pipe($entry);
         }
 
-        return $response;
+        $handler = new CallableRequestHandler(
+            fn (
+                ServerRequestInterface $request
+            ): ResponseInterface =>
+                $this->dispatcher->dispatch(
+                    $match,
+                    $request
+                )
+        );
+
+        return $pipeline->process(
+            $request,
+            $handler
+        );
     }
 }

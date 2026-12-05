@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Careminate\Tests\Unit\Http;
 
+use Careminate\Controller\ControllerServiceProvider;
 use Careminate\Exception\ExceptionServiceProvider;
 use Careminate\Foundation\Application;
 use Careminate\Http\Contract\KernelInterface;
@@ -13,6 +14,7 @@ use Careminate\Http\Kernel;
 use Careminate\Http\KernelServiceProvider;
 use Careminate\Http\Middleware\MiddlewareServiceProvider;
 use Careminate\Http\ResponseFactory;
+use Careminate\Log\LogServiceProvider;
 use Careminate\Routing\Contract\RouterInterface;
 use Careminate\Routing\RoutingServiceProvider;
 use Nyholm\Psr7\Factory\Psr17Factory;
@@ -41,14 +43,25 @@ final class KernelServiceProviderTest extends TestCase
         );
 
         $application->register(
+            LogServiceProvider::class
+        );
+
+        $application->register(
             ExceptionServiceProvider::class
+        );
+
+        $application->register(
+            ControllerServiceProvider::class
         );
 
         $application->register(
             KernelServiceProvider::class
         );
+
         return $application;
     }
+
+
 
     public function testRegistersKernelServiceProvider(): void
     {

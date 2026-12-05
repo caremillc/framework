@@ -9,9 +9,15 @@ use Careminate\Routing\Exception\MethodNotAllowedException;
 use Careminate\Routing\Exception\RouteNotFoundException;
 use Closure;
 use Psr\Http\Message\ServerRequestInterface;
+use Psr\Http\Server\MiddlewareInterface;
 
 final class Router implements RouterInterface
 {
+    /**
+     * @var list<RouteGroup>
+     */
+    private array $groups = [];
+
     public function __construct(
         private readonly RouteCollection $collection
     ) {
@@ -19,21 +25,34 @@ final class Router implements RouterInterface
 
     /**
      * @param non-empty-list<string> $methods
+     * @param Closure|string|array{0: string, 1: string} $handler
      * @param array<string, string> $constraints
+     * @param list<MiddlewareInterface|class-string<MiddlewareInterface>> $middleware
      */
     public function map(
         array $methods,
         string $path,
-        Closure|string $handler,
+        Closure|string|array $handler,
         ?string $name = null,
-        array $constraints = []
+        array $constraints = [],
+        array $middleware = []
     ): Route {
+        $group = $this->currentGroup();
+
+        $path = $group->applyPath($path);
+
         $route = new Route(
             $methods,
             $path,
             $handler,
-            $name,
-            $constraints
+            $group->applyName($name),
+            $group->applyConstraints(
+                $path,
+                $constraints
+            ),
+            $group->applyMiddleware(
+                $middleware
+            )
         );
 
         $this->collection->add($route);
@@ -42,58 +61,164 @@ final class Router implements RouterInterface
     }
 
     /**
+     * @param Closure|string|array{0: string, 1: string} $handler
      * @param array<string, string> $constraints
+     * @param list<MiddlewareInterface|class-string<MiddlewareInterface>> $middleware
      */
     public function get(
         string $path,
-        Closure|string $handler,
+        Closure|string|array $handler,
         ?string $name = null,
-        array $constraints = []
+        array $constraints = [],
+        array $middleware = []
     ): Route {
         return $this->map(
             ['GET'],
             $path,
             $handler,
             $name,
-            $constraints
+            $constraints,
+            $middleware
         );
     }
 
     /**
+     * @param Closure|string|array{0: string, 1: string} $handler
      * @param array<string, string> $constraints
+     * @param list<MiddlewareInterface|class-string<MiddlewareInterface>> $middleware
      */
     public function post(
         string $path,
-        Closure|string $handler,
+        Closure|string|array $handler,
         ?string $name = null,
-        array $constraints = []
+        array $constraints = [],
+        array $middleware = []
     ): Route {
         return $this->map(
             ['POST'],
             $path,
             $handler,
             $name,
-            $constraints
+            $constraints,
+            $middleware
         );
     }
 
     /**
+     * @param Closure|string|array{0: string, 1: string} $handler
      * @param array<string, string> $constraints
+     * @param list<MiddlewareInterface|class-string<MiddlewareInterface>> $middleware
+     */
+    public function put(
+        string $path,
+        Closure|string|array $handler,
+        ?string $name = null,
+        array $constraints = [],
+        array $middleware = []
+    ): Route {
+        return $this->map(
+            ['PUT'],
+            $path,
+            $handler,
+            $name,
+            $constraints,
+            $middleware
+        );
+    }
+
+    /**
+     * @param Closure|string|array{0: string, 1: string} $handler
+     * @param array<string, string> $constraints
+     * @param list<MiddlewareInterface|class-string<MiddlewareInterface>> $middleware
+     */
+    public function patch(
+        string $path,
+        Closure|string|array $handler,
+        ?string $name = null,
+        array $constraints = [],
+        array $middleware = []
+    ): Route {
+        return $this->map(
+            ['PATCH'],
+            $path,
+            $handler,
+            $name,
+            $constraints,
+            $middleware
+        );
+    }
+
+    /**
+     * @param Closure|string|array{0: string, 1: string} $handler
+     * @param array<string, string> $constraints
+     * @param list<MiddlewareInterface|class-string<MiddlewareInterface>> $middleware
      */
     public function delete(
         string $path,
-        Closure|string $handler,
+        Closure|string|array $handler,
         ?string $name = null,
-        array $constraints = []
+        array $constraints = [],
+        array $middleware = []
     ): Route {
         return $this->map(
             ['DELETE'],
             $path,
             $handler,
             $name,
-            $constraints
+            $constraints,
+            $middleware
         );
     }
+
+    /**
+     * @param Closure|string|array{0: string, 1: string} $handler
+     * @param array<string, string> $constraints
+     * @param list<MiddlewareInterface|class-string<MiddlewareInterface>> $middleware
+     */
+    public function options(
+        string $path,
+        Closure|string|array $handler,
+        ?string $name = null,
+        array $constraints = [],
+        array $middleware = []
+    ): Route {
+        return $this->map(
+            ['OPTIONS'],
+            $path,
+            $handler,
+            $name,
+            $constraints,
+            $middleware
+        );
+    }
+
+    /**
+     * @param Closure|string|array{0: string, 1: string} $handler
+     * @param array<string, string> $constraints
+     * @param list<MiddlewareInterface|class-string<MiddlewareInterface>> $middleware
+     */
+    public function head(
+        string $path,
+        Closure|string|array $handler,
+        ?string $name = null,
+        array $constraints = [],
+        array $middleware = []
+    ): Route {
+        return $this->map(
+            ['HEAD'],
+            $path,
+            $handler,
+            $name,
+            $constraints,
+            $middleware
+        );
+    }
+
+
+
+
+
+
 
     public function match(
         ServerRequestInterface $request
@@ -178,5 +303,40 @@ final class Router implements RouterInterface
     public function routes(): array
     {
         return $this->collection->all();
+    }
+
+    /**
+     * @param array{
+     *     prefix?: string,
+     *     name?: string,
+     *     constraints?: array<string, string>,
+     *     middleware?: list<MiddlewareInterface|class-string<MiddlewareInterface>>
+     * } $attributes
+     * @param Closure(RouterInterface): void $routes
+     */
+    public function group(
+        array $attributes,
+        Closure $routes
+    ): void {
+        $group = $this->currentGroup()->merge(
+            RouteGroup::fromArray($attributes)
+        );
+
+        $this->groups[] = $group;
+
+        try {
+            $routes($this);
+        } finally {
+            array_pop($this->groups);
+        }
+    }
+
+    private function currentGroup(): RouteGroup
+    {
+        $group = end($this->groups);
+
+        return $group === false
+            ? new RouteGroup()
+            : $group;
     }
 }

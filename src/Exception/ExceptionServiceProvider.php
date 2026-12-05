@@ -13,6 +13,7 @@ use Careminate\Http\Middleware\ExceptionHandlingMiddleware;
 use Careminate\Http\ResponseFactory;
 use LogicException;
 use Psr\Container\ContainerInterface;
+use Psr\Log\LoggerInterface;
 
 final class ExceptionServiceProvider extends ServiceProvider
 {
@@ -22,10 +23,19 @@ final class ExceptionServiceProvider extends ServiceProvider
 
         $container->singleton(
             ExceptionReporter::class,
-            static fn (
+            static function (
                 ContainerInterface $container
-            ): ExceptionReporter =>
-            new ExceptionReporter()
+            ): ExceptionReporter {
+                if (!$container instanceof Container) {
+                    throw new LogicException(
+                        'Invalid exception reporter container.'
+                    );
+                }
+
+                return new ExceptionReporter(
+                    $container->make(LoggerInterface::class)
+                );
+            }
         );
 
         $container->alias(

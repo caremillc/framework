@@ -16,16 +16,13 @@ final class RouteCollection
     /**
      * @var array<string, Route>
      */
-    private array $namedRoutes = [];
+    private array $named = [];
 
     public function add(Route $route): void
     {
         $name = $route->name();
 
-        if (
-            $name !== null
-            && isset($this->namedRoutes[$name])
-        ) {
+        if ($name !== null && isset($this->named[$name])) {
             throw new DuplicateRouteException(
                 sprintf(
                     'Route name "%s" is already registered.',
@@ -35,27 +32,37 @@ final class RouteCollection
         }
 
         foreach ($this->routes as $existing) {
-            if ($existing->path() !== $route->path()) {
+            $samePath =
+                $existing->path() === $route->path();
+
+            $sameSignature =
+                $existing->matchingSignature()
+                === $route->matchingSignature();
+
+            if (!$samePath && !$sameSignature) {
                 continue;
             }
 
-            foreach ($route->methods() as $method) {
-                if ($existing->supportsMethod($method)) {
-                    throw new DuplicateRouteException(
-                        sprintf(
-                            'Route "%s %s" is already registered.',
-                            $method,
-                            $route->path()
-                        )
-                    );
-                }
+            $overlappingMethods = array_intersect(
+                $existing->methods(),
+                $route->methods()
+            );
+
+            if ($overlappingMethods !== []) {
+                throw new DuplicateRouteException(
+                    sprintf(
+                        'Duplicate route "%s" for HTTP methods [%s].',
+                        $route->path(),
+                        implode(', ', $overlappingMethods)
+                    )
+                );
             }
         }
 
         $this->routes[] = $route;
 
         if ($name !== null) {
-            $this->namedRoutes[$name] = $route;
+            $this->named[$name] = $route;
         }
     }
 
@@ -69,12 +76,12 @@ final class RouteCollection
 
     public function named(string $name): ?Route
     {
-        return $this->namedRoutes[$name] ?? null;
+        return $this->named[$name] ?? null;
     }
 
     public function hasNamed(string $name): bool
     {
-        return isset($this->namedRoutes[$name]);
+        return isset($this->named[$name]);
     }
 
     public function count(): int

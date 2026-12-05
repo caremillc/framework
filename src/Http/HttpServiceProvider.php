@@ -4,13 +4,18 @@ declare(strict_types=1);
 
 namespace Careminate\Http;
 
+use Careminate\Container\Container;
 use Careminate\Foundation\ServiceProvider;
+use Careminate\Http\Contract\HttpOutputInterface;
 use Careminate\Http\Contract\RequestFactoryInterface;
 use Careminate\Http\Contract\ResponseEmitterInterface;
+use Careminate\Http\Output\NativeHttpOutput;
+use LogicException;
 use Nyholm\Psr7\Factory\Psr17Factory;
 use Nyholm\Psr7Server\ServerRequestCreator;
 use Psr\Container\ContainerInterface;
 use Psr\Http\Message\RequestFactoryInterface as PsrRequestFactoryInterface;
+use Psr\Http\Message\ResponseFactoryInterface;
 use Psr\Http\Message\ResponseFactoryInterface as PsrResponseFactoryInterface;
 use Psr\Http\Message\ServerRequestFactoryInterface;
 use Psr\Http\Message\StreamFactoryInterface;
@@ -112,7 +117,18 @@ final class HttpServiceProvider extends ServiceProvider
                 );
             }
         );
+        $container->singleton(
+            NativeHttpOutput::class,
+            static fn (
+                ContainerInterface $container
+            ): NativeHttpOutput =>
+            new NativeHttpOutput()
+        );
 
+        $container->alias(
+            HttpOutputInterface::class,
+            NativeHttpOutput::class
+        );
         $container->alias(
             RequestFactoryInterface::class,
             RequestFactory::class
@@ -149,14 +165,48 @@ final class HttpServiceProvider extends ServiceProvider
 
         $container->singleton(
             ResponseEmitter::class,
-            static fn (
+            static function (
                 ContainerInterface $container
-            ): ResponseEmitter => new ResponseEmitter()
+            ): ResponseEmitter {
+                if (!$container instanceof Container) {
+                    throw new LogicException(
+                        'Invalid response emitter container.'
+                    );
+                }
+
+                return new ResponseEmitter(
+                    $container->make(
+                        HttpOutputInterface::class
+                    )
+                );
+            }
         );
 
         $container->alias(
             ResponseEmitterInterface::class,
             ResponseEmitter::class
+        );
+
+        $container->singleton(
+            BinaryFileResponseFactory::class,
+            static function (
+                ContainerInterface $container
+            ): BinaryFileResponseFactory {
+                if (!$container instanceof Container) {
+                    throw new LogicException(
+                        'Invalid binary response factory container.'
+                    );
+                }
+
+                return new BinaryFileResponseFactory(
+                    $container->make(
+                        ResponseFactoryInterface::class
+                    ),
+                    $container->make(
+                        StreamFactoryInterface::class
+                    )
+                );
+            }
         );
     }
 }

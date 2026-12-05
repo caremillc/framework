@@ -231,4 +231,41 @@ final class RouteTest extends TestCase
             ['name' => '[a-z]+']
         );
     }
+
+    public function testStoresControllerActionHandler(): void
+    {
+        $handler = [
+            'UserController',
+            'show',
+        ];
+
+        $route = new Route(
+            ['GET'],
+            '/users/{id}',
+            $handler
+        );
+
+        self::assertSame(
+            $handler,
+            $route->handler()
+        );
+
+        self::assertSame(
+            ['id' => '42'],
+            $route->matchPath('/users/42')
+        );
+    }
+
+    public function testRejectsEmptyControllerAction(): void
+    {
+        $this->expectException(
+            InvalidArgumentException::class
+        );
+
+        new Route(
+            ['GET'],
+            '/',
+            ['UserController', '']
+        );
+    }
 }

@@ -6,6 +6,7 @@ namespace Careminate\Routing;
 
 use Closure;
 use InvalidArgumentException;
+use Psr\Http\Server\MiddlewareInterface;
 
 final class Route
 {
@@ -26,14 +27,17 @@ final class Route
 
     /**
      * @param non-empty-list<string> $methods
+     * @param Closure|string|array{0: string, 1: string} $handler
      * @param array<string, string> $constraints
+     * @param list<MiddlewareInterface|class-string<MiddlewareInterface>> $middleware
      */
     public function __construct(
         array $methods,
         private readonly string $path,
-        private readonly Closure|string $handler,
+        private readonly Closure|string|array $handler,
         private readonly ?string $name = null,
-        array $constraints = []
+        array $constraints = [],
+        private readonly array $middleware = []
     ) {
         if (
             !str_starts_with($path, '/')
@@ -57,6 +61,10 @@ final class Route
             );
         }
 
+
+        if (is_array($handler)) {
+            $this->validateControllerHandler($handler);
+        }
         $normalized = [];
 
         foreach ($methods as $method) {
@@ -149,6 +157,25 @@ final class Route
     }
 
     /**
+     * @param array<array-key, mixed> $handler
+     */
+    private function validateControllerHandler(
+        array $handler
+    ): void {
+        if (
+            !array_is_list($handler)
+            || count($handler) !== 2
+            || !is_string($handler[0])
+            || !is_string($handler[1])
+            || trim($handler[0]) === ''
+            || trim($handler[1]) === ''
+        ) {
+            throw new InvalidArgumentException(
+                'Controller handler must contain a class and action.'
+            );
+        }
+    }
+    /**
      * @return non-empty-list<string>
      */
     public function methods(): array
@@ -161,7 +188,10 @@ final class Route
         return $this->path;
     }
 
-    public function handler(): Closure|string
+    /**
+     * @return Closure|string|array{0: string, 1: string}
+     */
+    public function handler(): Closure|string|array
     {
         return $this->handler;
     }
@@ -248,4 +278,63 @@ final class Route
 
         return $parameters;
     }
+
+    /**
+     * @return list<MiddlewareInterface|class-string<MiddlewareInterface>>
+     */
+    public function middleware(): array
+    {
+        return $this->middleware;
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function parameterNames(): array
+    {
+        preg_match_all(
+            '/\{([a-zA-Z_][a-zA-Z0-9_]*)\}/',
+            $this->path(),
+            $matches
+        );
+
+        return $matches[1];
+    }
+
+
+    /**
+     * @return list<array{
+     *     literal?: string,
+     *     pattern?: string
+     * }>
+     */
+    public function matchingSignature(): array
+    {
+        $signature = [];
+
+        $segments = explode('/', $this->path());
+
+        foreach ($segments as $segment) {
+            if (
+                preg_match(
+                    '/^\{([a-zA-Z_][a-zA-Z0-9_]*)\}$/D',
+                    $segment,
+                    $matches
+                ) === 1
+            ) {
+                $signature[] = [
+                    'pattern' => $this->patterns[$matches[1]],
+                ];
+
+                continue;
+            }
+
+            $signature[] = [
+                'literal' => $segment,
+            ];
+        }
+
+        return $signature;
+    }
+
 }

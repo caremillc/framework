@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Careminate\Http;
 
 use Careminate\Container\Container;
+use Careminate\Controller\Contract\DispatcherInterface;
 use Careminate\Exception\Contract\ExceptionHandlerInterface;
 use Careminate\Foundation\Application;
 use Careminate\Foundation\ServiceProvider;
@@ -37,7 +38,13 @@ final class KernelServiceProvider extends ServiceProvider
 
                 return new RoutingRequestHandler(
                     $container->make(RouterInterface::class),
-                    $container->make(ExceptionHandlerInterface::class)
+                    $container->make(
+                        ExceptionHandlerInterface::class
+                    ),
+                    $container->make(
+                        DispatcherInterface::class
+                    ),
+                    $container
                 );
             }
         );
