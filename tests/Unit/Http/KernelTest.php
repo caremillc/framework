@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Careminate\Tests\Unit\Http;
 
+use Careminate\Exception\Contract\ExceptionHandlerInterface;
+use Careminate\Exception\ExceptionHandler;
 use Careminate\Foundation\Application;
 use Careminate\Http\Contract\KernelInterface;
 use Careminate\Http\Contract\RequestFactoryInterface;
@@ -12,10 +14,12 @@ use Careminate\Http\Handler\RoutingRequestHandler;
 use Careminate\Http\HttpServiceProvider;
 use Careminate\Http\Kernel;
 use Careminate\Http\Middleware\Contract\PipelineInterface;
+use Careminate\Http\Middleware\ExceptionHandlingMiddleware;
 use Careminate\Http\Middleware\MiddlewareServiceProvider;
 use Careminate\Http\ResponseFactory;
 use Careminate\Routing\Contract\RouterInterface;
 use Careminate\Routing\RoutingServiceProvider;
+use Careminate\Tests\Fixtures\Exception\RecordingExceptionReporter;
 use Nyholm\Psr7\Factory\Psr17Factory;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
@@ -33,6 +37,10 @@ final class KernelTest extends TestCase
     private PipelineInterface $pipeline;
 
     private ResponseFactory $responses;
+
+    private RecordingExceptionReporter $reporter;
+
+    private ExceptionHandler $exceptions;
 
     protected function setUp(): void
     {
@@ -65,12 +73,24 @@ final class KernelTest extends TestCase
         $this->responses = $container->make(
             ResponseFactory::class
         );
+
+        $this->reporter = new RecordingExceptionReporter();
+
+        $this->exceptions = new ExceptionHandler(
+            $this->responses,
+            $this->reporter,
+            $this->application->config()
+        );
     }
 
     private function createKernel(
         ?RequestFactoryInterface $requests = null,
-        ?ResponseEmitterInterface $emitter = null
+        ?ResponseEmitterInterface $emitter = null,
+        ?ExceptionHandlerInterface $exceptions = null
     ): Kernel {
+        $exceptions ??= $this->exceptions;
+
+
         return new Kernel(
             $this->application,
             $requests ?? $this->application
@@ -83,8 +103,9 @@ final class KernelTest extends TestCase
             $this->pipeline,
             new RoutingRequestHandler(
                 $this->router,
-                $this->responses
-            )
+                $exceptions
+            ),
+            $exceptions
         );
     }
 
@@ -101,7 +122,7 @@ final class KernelTest extends TestCase
         $this->router->get(
             '/',
             fn (): ResponseInterface =>
-                $this->responses->text('Home')
+            $this->responses->text('Home')
         );
     }
 
@@ -294,7 +315,7 @@ final class KernelTest extends TestCase
                 ServerRequestInterface $request,
                 array $parameters
             ): ResponseInterface =>
-                $this->responses->json($parameters)
+            $this->responses->json($parameters)
         );
 
         $kernel = $this->createKernel();
@@ -403,7 +424,7 @@ final class KernelTest extends TestCase
                     static fn (
                         ResponseInterface $response
                     ): bool =>
-                        $response->getStatusCode() === 500
+                    $response->getStatusCode() === 500
                 ),
                 ($_SERVER['REQUEST_METHOD'] ?? null) === 'HEAD'
             );
@@ -443,5 +464,135 @@ final class KernelTest extends TestCase
             $requests,
             $emitter
         )->run();
+    }
+
+    public function testExceptionMiddlewareReportsOnlyOnce(): void
+    {
+        $this->pipeline->pipe(
+            new ExceptionHandlingMiddleware(
+                $this->exceptions
+            )
+        );
+
+
+        $exception = new RuntimeException(
+            'Route failure.'
+        );
+
+        $this->router->get(
+            '/',
+            static function () use ($exception): ResponseInterface {
+                throw $exception;
+            }
+        );
+
+        $response = $this->createKernel()->handle(
+            $this->request()
+        );
+
+        self::assertSame(
+            500,
+            $response->getStatusCode()
+        );
+
+        self::assertSame(
+            [$exception],
+            $this->reporter->exceptions()
+        );
+    }
+
+    public function testOuterMiddlewareReceivesErrorResponse(): void
+    {
+        $this->pipeline->pipe(
+            new class () implements MiddlewareInterface {
+                public function process(
+                    ServerRequestInterface $request,
+                    RequestHandlerInterface $handler
+                ): ResponseInterface {
+                    return $handler->handle($request)
+                        ->withHeader(
+                            'X-Outer-Middleware',
+                            'executed'
+                        );
+                }
+            }
+        );
+
+        $this->pipeline->pipe(
+            new ExceptionHandlingMiddleware(
+                $this->exceptions
+            )
+        );
+
+        $this->router->get(
+            '/',
+            static function (): ResponseInterface {
+                throw new RuntimeException(
+                    'Route failure.'
+                );
+            }
+        );
+
+        $response = $this->createKernel()->handle(
+            $this->request()
+        );
+
+        self::assertSame(
+            500,
+            $response->getStatusCode()
+        );
+
+        self::assertSame(
+            'executed',
+            $response->getHeaderLine(
+                'X-Outer-Middleware'
+            )
+        );
+    }
+
+    public function testKernelFallsBackWhenExceptionHandlerFails(): void
+    {
+        $exceptions = $this->createStub(
+            ExceptionHandlerInterface::class
+        );
+
+        $exceptions->method('handle')
+            ->willThrowException(
+                new RuntimeException(
+                    'Exception handler failure.'
+                )
+            );
+
+        $this->router->get(
+            '/',
+            static function (): ResponseInterface {
+                throw new RuntimeException(
+                    'Application failure.'
+                );
+            }
+        );
+
+        $response = $this->createKernel(
+            null,
+            null,
+            $exceptions
+        )->handle($this->request());
+
+        self::assertSame(
+            500,
+            $response->getStatusCode()
+        );
+
+        self::assertSame(
+            '500 Internal Server Error',
+            (string) $response->getBody()
+        );
+
+        self::assertSame(
+            'no-store',
+            $response->getHeaderLine(
+                'Cache-Control'
+            )
+        );
     }
 }

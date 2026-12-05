@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Careminate\Http;
 
 use Careminate\Container\Container;
+use Careminate\Exception\Contract\ExceptionHandlerInterface;
 use Careminate\Foundation\Application;
 use Careminate\Foundation\ServiceProvider;
 use Careminate\Http\Contract\KernelInterface;
@@ -36,7 +37,7 @@ final class KernelServiceProvider extends ServiceProvider
 
                 return new RoutingRequestHandler(
                     $container->make(RouterInterface::class),
-                    $container->make(ResponseFactory::class)
+                    $container->make(ExceptionHandlerInterface::class)
                 );
             }
         );
@@ -58,24 +59,16 @@ final class KernelServiceProvider extends ServiceProvider
                     $container->make(ResponseFactory::class),
                     $container->make(ResponseEmitterInterface::class),
                     $container->make(PipelineInterface::class),
-                    $container->make(RoutingRequestHandler::class)
+                    $container->make(RoutingRequestHandler::class),
+                    $container->make(ExceptionHandlerInterface::class)
                 );
             }
         );
 
-        $container->alias(
-            KernelInterface::class,
-            Kernel::class
-        );
+        $container->alias(KernelInterface::class, Kernel::class);
 
-        $container->alias(
-            RequestHandlerInterface::class,
-            Kernel::class
-        );
+        $container->alias(RequestHandlerInterface::class, Kernel::class);
 
-        $container->alias(
-            'kernel',
-            Kernel::class
-        );
+        $container->alias('kernel', Kernel::class);
     }
 }

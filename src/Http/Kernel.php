@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Careminate\Http;
 
+use Careminate\Exception\Contract\ExceptionHandlerInterface;
 use Careminate\Foundation\Application;
 use Careminate\Http\Contract\KernelInterface;
 use Careminate\Http\Contract\RequestFactoryInterface;
@@ -22,7 +23,8 @@ final class Kernel implements KernelInterface
         private readonly ResponseFactory $responses,
         private readonly ResponseEmitterInterface $emitter,
         private readonly PipelineInterface $pipeline,
-        private readonly RoutingRequestHandler $handler
+        private readonly RoutingRequestHandler $handler,
+        private readonly ExceptionHandlerInterface $exceptions
     ) {
     }
 
@@ -37,7 +39,10 @@ final class Kernel implements KernelInterface
                 $this->handler
             );
         } catch (Throwable $exception) {
-            return $this->failureResponse($exception);
+            return $this->failureResponse(
+                $exception,
+                $request
+            );
         }
     }
 
@@ -63,16 +68,25 @@ final class Kernel implements KernelInterface
     }
 
     private function failureResponse(
-        Throwable $exception
+        Throwable $exception,
+        ?ServerRequestInterface $request = null
     ): ResponseInterface {
-        error_log(
-            'Careminate HTTP request processing failed: '
-            . $exception::class
-        );
-
-        return $this->responses->text(
-            '500 Internal Server Error',
-            500
-        );
+        try {
+            return $this->exceptions->handle(
+                $exception,
+                $request
+            );
+        } catch (Throwable) {
+            return $this->responses->text(
+                '500 Internal Server Error',
+                500
+            )->withHeader(
+                'Cache-Control',
+                'no-store'
+            )->withHeader(
+                'X-Content-Type-Options',
+                'nosniff'
+            );
+        }
     }
 }

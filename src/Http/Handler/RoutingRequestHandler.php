@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Careminate\Http\Handler;
 
-use Careminate\Http\ResponseFactory;
+use Careminate\Exception\Contract\ExceptionHandlerInterface;
 use Careminate\Routing\Contract\RouterInterface;
 use Careminate\Routing\Exception\MethodNotAllowedException;
 use Careminate\Routing\Exception\RouteNotFoundException;
@@ -19,7 +19,7 @@ final class RoutingRequestHandler implements RequestHandlerInterface
 {
     public function __construct(
         private readonly RouterInterface $router,
-        private readonly ResponseFactory $responses
+        private readonly ExceptionHandlerInterface $exceptions
     ) {
     }
 
@@ -28,21 +28,13 @@ final class RoutingRequestHandler implements RequestHandlerInterface
     ): ResponseInterface {
         try {
             $match = $this->router->match($request);
-        } catch (RouteNotFoundException) {
-            return $this->responses->text(
-                '404 Not Found',
-                404
-            );
-        } catch (MethodNotAllowedException $exception) {
-            return $this->responses->text(
-                '405 Method Not Allowed',
-                405
-            )->withHeader(
-                'Allow',
-                implode(
-                    ', ',
-                    $exception->allowedMethods()
-                )
+        } catch (
+            RouteNotFoundException
+            | MethodNotAllowedException $exception
+        ) {
+            return $this->exceptions->handle(
+                $exception,
+                $request
             );
         }
 

@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace Careminate\Tests\Unit\Http\Handler;
 
+use Careminate\Config\Repository;
+use Careminate\Exception\ExceptionHandler;
 use Careminate\Http\Handler\RoutingRequestHandler;
 use Careminate\Http\ResponseFactory;
 use Careminate\Routing\RouteCollection;
 use Careminate\Routing\RouteMatch;
 use Careminate\Routing\Router;
+use Careminate\Tests\Fixtures\Exception\RecordingExceptionReporter;
 use LogicException;
 use Nyholm\Psr7\Factory\Psr17Factory;
 use PHPUnit\Framework\TestCase;
@@ -42,7 +45,11 @@ final class RoutingRequestHandlerTest extends TestCase
 
         $this->handler = new RoutingRequestHandler(
             $this->router,
-            $this->responses
+            new ExceptionHandler(
+                $this->responses,
+                new RecordingExceptionReporter(),
+                new Repository()
+            )
         );
     }
 
@@ -69,7 +76,7 @@ final class RoutingRequestHandlerTest extends TestCase
         $this->router->get(
             '/',
             fn (): ResponseInterface =>
-                $this->responses->text('Home')
+            $this->responses->text('Home')
         );
 
         $response = $this->handler->handle(
@@ -95,7 +102,7 @@ final class RoutingRequestHandlerTest extends TestCase
                 ServerRequestInterface $request,
                 array $parameters
             ): ResponseInterface =>
-                $this->responses->json($parameters)
+            $this->responses->json($parameters)
         );
 
         $response = $this->handler->handle(
@@ -176,13 +183,13 @@ final class RoutingRequestHandlerTest extends TestCase
         $this->router->get(
             '/users',
             fn (): ResponseInterface =>
-                $this->responses->text('Users')
+            $this->responses->text('Users')
         );
 
         $this->router->post(
             '/users',
             fn (): ResponseInterface =>
-                $this->responses->create(201)
+            $this->responses->create(201)
         );
 
         $response = $this->handler->handle(
@@ -252,7 +259,7 @@ final class RoutingRequestHandlerTest extends TestCase
         $this->router->get(
             '/',
             fn (): ResponseInterface =>
-                $this->responses->text('Home')
+            $this->responses->text('Home')
         );
 
         $response = $this->handler->handle(

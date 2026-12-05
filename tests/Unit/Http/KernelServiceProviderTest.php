@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Careminate\Tests\Unit\Http;
 
+use Careminate\Exception\ExceptionServiceProvider;
 use Careminate\Foundation\Application;
 use Careminate\Http\Contract\KernelInterface;
 use Careminate\Http\Handler\RoutingRequestHandler;
@@ -40,9 +41,12 @@ final class KernelServiceProviderTest extends TestCase
         );
 
         $application->register(
-            KernelServiceProvider::class
+            ExceptionServiceProvider::class
         );
 
+        $application->register(
+            KernelServiceProvider::class
+        );
         return $application;
     }
 
@@ -156,7 +160,7 @@ final class KernelServiceProviderTest extends TestCase
         $router->get(
             '/health',
             static fn (): ResponseInterface =>
-                $responses->json(['status' => 'ok'])
+            $responses->json(['status' => 'ok'])
         );
 
         $kernel = $container->make(
