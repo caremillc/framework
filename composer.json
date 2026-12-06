@@ -5,6 +5,7 @@
   "license": "MIT",
   "require": {
     "php": "^8.5.12",
+    "ext-pdo": "*",
     "nyholm/psr7": "^1.8",
     "nyholm/psr7-server": "^1.1",
     "psr/container": "^2.0.2",
@@ -16,6 +17,7 @@
     "vlucas/phpdotenv": "^5.8"
   },
   "require-dev": {
+    "ext-pdo_sqlite": "*",
     "friendsofphp/php-cs-fixer": "^3.95",
     "php-parallel-lint/php-parallel-lint": "^1.4",
     "phpstan/phpstan": "^2.2",
