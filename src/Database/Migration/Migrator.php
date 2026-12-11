@@ -226,7 +226,7 @@ final class Migrator
             if (!isset($files[$record->name])) {
                 throw new MigrationException(
                     'Previously applied migration is missing: '
-                    . $record->name
+                        . $record->name
                 );
             }
         }
@@ -235,9 +235,12 @@ final class Migrator
     private function assertIdle(
         ConnectionInterface $database
     ): void {
-        if ($database->pdo()->inTransaction()) {
+        if (
+            $database->inTransaction()
+            || $database->transactions()->isFailed()
+        ) {
             throw new MigrationException(
-                'Cannot migrate inside an existing transaction.'
+                'Cannot migrate inside an active or failed transaction.'
             );
         }
     }
@@ -250,53 +253,42 @@ final class Migrator
         string $migration,
         Closure $operation
     ): void {
-        $pdo = $database->pdo();
-
-        $transactional = $database->driver() === 'sqlite';
-
         try {
             $this->assertIdle($database);
 
-            if (
-                $transactional
-                && !$pdo->beginTransaction()
-            ) {
-                throw new MigrationException(
-                    'Unable to begin migration transaction.'
+            if ($database->driver() === 'sqlite') {
+                $database->transaction(
+                    static function (
+                        ConnectionInterface $connection
+                    ) use ($operation): void {
+                        $operation();
+                    }
                 );
+
+                return;
             }
 
             $operation();
 
-            if ($transactional) {
-                if (
-                    !$pdo->inTransaction()
-                    || !$pdo->commit()
-                ) {
-                    throw new MigrationException(
-                        'Migration transaction ended unexpectedly.'
-                    );
-                }
-            } elseif ($pdo->inTransaction()) {
-                throw new MigrationException(
-                    'Migration left an unexpected transaction open.'
-                );
-            }
+            $this->assertIdle($database);
         } catch (Throwable $exception) {
+            $transactions = $database->transactions();
+
             try {
-                if (
-                    $pdo->inTransaction()
-                    && !$pdo->rollBack()
-                ) {
-                    throw new MigrationException(
-                        'Unable to roll back migration transaction.'
-                    );
+                if ($transactions->isFailed()) {
+                    $transactions->recover();
+                } elseif ($transactions->isActive()) {
+                    while ($transactions->isActive()) {
+                        $transactions->rollBack();
+                    }
+                } elseif ($database->pdo()->inTransaction()) {
+                    $database->pdo()->rollBack();
                 }
             } catch (Throwable $rollbackFailure) {
                 throw new MigrationException(
-                    'Migration rollback failed: '
-                    . $migration
-                    . '. Database state requires inspection.',
+                    'Migration cleanup failed: '
+                        . $migration
+                        . '. Inspect database state.',
                     0,
                     $rollbackFailure
                 );
@@ -304,8 +296,8 @@ final class Migrator
 
             throw new MigrationException(
                 'Migration operation failed: '
-                . $migration
-                . '. Inspect database state before retrying.',
+                    . $migration
+                    . '. Inspect database state before retrying.',
                 0,
                 $exception
             );

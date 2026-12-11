@@ -6,6 +6,9 @@ namespace Careminate\Database\Contract;
 
 use Careminate\Database\Parameter;
 use Careminate\Database\Query\Contract\BuilderInterface;
+use Careminate\Database\Schema\Contract\SchemaBuilderInterface;
+use Careminate\Database\Transaction\Contract\TransactionManagerInterface;
+use Closure;
 use PDO;
 
 interface ConnectionInterface
@@ -56,8 +59,31 @@ interface ConnectionInterface
 
     public function lastInsertId(): string;
 
-    public function table(
-        string $table
-    ): BuilderInterface;
+    public function schema(): SchemaBuilderInterface;
 
+    public function table(string $table): BuilderInterface;
+
+
+    public function transactions(): TransactionManagerInterface;
+
+    public function beginTransaction(): void;
+
+    public function commit(): void;
+
+    public function rollBack(): void;
+
+    public function transactionLevel(): int;
+
+    public function inTransaction(): bool;
+
+    /**
+     * @template T
+     *
+     * @param Closure(ConnectionInterface): T $callback
+     *
+     * @return T
+     */
+    public function transaction(
+        Closure $callback
+    ): mixed;
 }

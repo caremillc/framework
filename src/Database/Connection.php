@@ -11,6 +11,13 @@ use Careminate\Database\Exception\QueryException;
 use Careminate\Database\Query\Builder;
 use Careminate\Database\Query\Contract\BuilderInterface;
 use Careminate\Database\Query\GrammarFactory;
+use Careminate\Database\Schema\Contract\SchemaBuilderInterface;
+use Careminate\Database\Schema\SchemaBuilder;
+use Careminate\Database\Schema\SchemaGrammarFactory;
+use Careminate\Database\Transaction\Contract\TransactionManagerInterface;
+use Careminate\Database\Transaction\Exception\TransactionException;
+use Careminate\Database\Transaction\TransactionManager;
+use Closure;
 use InvalidArgumentException;
 use PDO;
 use PDOException;
@@ -21,6 +28,7 @@ final class Connection implements ConnectionInterface
 {
     private ?PDO $connection = null;
 
+    private ?TransactionManager $transactionManager = null;
     /**
      * @param array<array-key, mixed> $configuration
      */
@@ -59,16 +67,27 @@ final class Connection implements ConnectionInterface
     public function disconnect(): void
     {
         if (
-            $this->connection !== null
-            && $this->connection->inTransaction()
+            $this->transactionManager !== null
+            && (
+                $this->transactionManager->isActive()
+                || $this->transactionManager->isFailed()
+            )
         ) {
+            throw new TransactionException(
+                'Cannot disconnect while a managed transaction '
+                    . 'is active or requires recovery.'
+            );
+        }
+
+        if ($this->connection?->inTransaction() === true) {
             throw new ConnectionException(
-                'Cannot disconnect during an active transaction.'
+                'Cannot disconnect during an active PDO transaction.'
             );
         }
 
         $this->connection = null;
     }
+
 
     /**
      * @param array<array-key, string|int|float|bool|Parameter|null> $bindings
@@ -344,5 +363,60 @@ final class Connection implements ConnectionInterface
             ),
             $table
         );
+    }
+
+    public function schema(): SchemaBuilderInterface
+    {
+        return new SchemaBuilder(
+            $this,
+            SchemaGrammarFactory::create(
+                $this->driver()
+            )
+        );
+    }
+
+    public function transactions(): TransactionManagerInterface
+    {
+        return $this->transactionManager
+            ??= new TransactionManager($this);
+    }
+
+    public function beginTransaction(): void
+    {
+        $this->transactions()->begin();
+    }
+
+    public function commit(): void
+    {
+        $this->transactions()->commit();
+    }
+
+    public function rollBack(): void
+    {
+        $this->transactions()->rollBack();
+    }
+
+    public function transactionLevel(): int
+    {
+        return $this->transactionManager?->level() ?? 0;
+    }
+
+    public function inTransaction(): bool
+    {
+        return $this->transactionLevel() > 0
+            || ($this->connection?->inTransaction() ?? false);
+    }
+
+    /**
+     * @template T
+     *
+     * @param Closure(ConnectionInterface): T $callback
+     *
+     * @return T
+     */
+    public function transaction(
+        Closure $callback
+    ): mixed {
+        return $this->transactions()->transaction($callback);
     }
 }
