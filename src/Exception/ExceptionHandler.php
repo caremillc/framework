@@ -4,13 +4,17 @@ declare(strict_types=1);
 
 namespace Careminate\Exception;
 
+use Careminate\Authentication\Exception\AuthenticationException;
+use Careminate\Authorization\Exception\AuthorizationException;
 use Careminate\Config\Contract\RepositoryInterface;
 use Careminate\Exception\Contract\ExceptionHandlerInterface;
 use Careminate\Exception\Contract\ExceptionReporterInterface;
 use Careminate\Http\Exception\HttpExceptionInterface;
 use Careminate\Http\ResponseFactory;
+use Careminate\RateLimiting\Exception\RateLimitExceededException;
 use Careminate\Routing\Exception\MethodNotAllowedException;
 use Careminate\Routing\Exception\RouteNotFoundException;
+use Careminate\Security\Csrf\Exception\CsrfTokenMismatchException;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Throwable;
@@ -53,6 +57,20 @@ final class ExceptionHandler implements ExceptionHandlerInterface
         Throwable $exception,
         ?ServerRequestInterface $request = null
     ): ResponseInterface {
+
+        if ($exception instanceof RateLimitExceededException) {
+            return $this->responses->json(
+                ['message' => 'Too many requests.'],
+                429
+            )->withHeader(
+                'Retry-After',
+                (string) $exception->result->retryAfter
+            )->withHeader(
+                'Cache-Control',
+                'no-store'
+            );
+        }
+
         $status = $this->statusCode($exception);
 
         $reason = $this->responses
@@ -134,8 +152,19 @@ final class ExceptionHandler implements ExceptionHandlerInterface
     private function statusCode(
         Throwable $exception
     ): int {
+
+        if ($exception instanceof AuthenticationException) {
+            return 401;
+        }
         if ($exception instanceof RouteNotFoundException) {
             return 404;
+        }
+
+        if ($exception instanceof AuthorizationException) {
+            return 403;
+        }
+        if ($exception instanceof CsrfTokenMismatchException) {
+            return 403;
         }
 
         if ($exception instanceof MethodNotAllowedException) {
@@ -148,6 +177,10 @@ final class ExceptionHandler implements ExceptionHandlerInterface
             if ($status >= 400 && $status <= 599) {
                 return $status;
             }
+        }
+
+        if ($exception instanceof RateLimitExceededException) {
+            return 429;
         }
 
         return 500;

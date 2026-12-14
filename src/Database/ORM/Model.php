@@ -254,13 +254,13 @@ abstract class Model implements ModelInterface
         );
 
         if (
-            $visited->contains($this)
+            $visited->offsetExists($this)
             || $depth >= 16
         ) {
             return $attributes;
         }
 
-        $visited->attach($this, null);
+        $visited->offsetSet($this, null);
 
         try {
             foreach (
@@ -290,7 +290,7 @@ abstract class Model implements ModelInterface
                     );
             }
         } finally {
-            $visited->detach($this);
+            $visited->offsetUnset($this);
         }
 
         return $attributes;

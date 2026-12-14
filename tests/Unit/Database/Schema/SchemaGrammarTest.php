@@ -34,13 +34,13 @@ final class SchemaGrammarTest extends TestCase
 
         self::assertSame(
             [
-                'CREATE TABLE users ('
-                    . 'id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT, '
-                    . 'name VARCHAR(150) NOT NULL, '
-                    . 'email VARCHAR(254) NOT NULL, '
-                    . 'PRIMARY KEY (id), '
-                    . 'UNIQUE KEY users_email_unique (email)'
-                    . ') ENGINE=InnoDB DEFAULT CHARSET=utf8mb4',
+                'CREATE TABLE `users` '
+                    . '(`id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT, '
+                    . '`name` VARCHAR(150) NOT NULL, '
+                    . '`email` VARCHAR(254) NOT NULL, '
+                    . 'PRIMARY KEY (`id`), '
+                    . 'UNIQUE KEY `users_email_unique` (`email`)) '
+                    . 'ENGINE=InnoDB DEFAULT CHARSET=utf8mb4',
             ],
             $statements
         );
@@ -95,7 +95,7 @@ final class SchemaGrammarTest extends TestCase
             ->compileCreate($table);
 
         self::assertStringContainsString(
-            'email VARCHAR(255) NULL DEFAULT NULL',
+            '`email` VARCHAR(255) NULL DEFAULT NULL',
             $statements[0]
         );
     }
@@ -111,7 +111,7 @@ final class SchemaGrammarTest extends TestCase
             ->compileCreate($table);
 
         self::assertStringContainsString(
-            "DEFAULT 'O''Reilly'",
+            "`name` VARCHAR(255) NOT NULL DEFAULT 'O''Reilly'",
             $statements[0]
         );
     }
@@ -140,8 +140,7 @@ final class SchemaGrammarTest extends TestCase
             ->compileCreate($table);
 
         self::assertStringContainsString(
-            'created_at TIMESTAMP NOT NULL '
-                . 'DEFAULT CURRENT_TIMESTAMP',
+            '`created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP',
             $statements[0]
         );
     }
@@ -156,7 +155,7 @@ final class SchemaGrammarTest extends TestCase
             ->compileCreate($table);
 
         self::assertStringContainsString(
-            'price DECIMAL(12, 2) NOT NULL',
+            '`price` DECIMAL(12, 2) NOT NULL',
             $statements[0]
         );
     }
@@ -197,9 +196,9 @@ final class SchemaGrammarTest extends TestCase
             ->compileCreate($table);
 
         self::assertStringContainsString(
-            'CONSTRAINT profiles_user_id_foreign '
-                . 'FOREIGN KEY (user_id) '
-                . 'REFERENCES users (id) '
+            'CONSTRAINT `profiles_user_id_foreign` '
+                . 'FOREIGN KEY (`user_id`) '
+                . 'REFERENCES `users` (`id`) '
                 . 'ON DELETE CASCADE ON UPDATE RESTRICT',
             $statements[0]
         );
@@ -227,7 +226,7 @@ final class SchemaGrammarTest extends TestCase
     public function testCompilesDropTable(): void
     {
         self::assertSame(
-            'DROP TABLE users',
+            'DROP TABLE `users`',
             new MySqlGrammar()->compileDrop(
                 'users'
             )
@@ -237,8 +236,8 @@ final class SchemaGrammarTest extends TestCase
     public function testCompilesConditionalDrop(): void
     {
         self::assertSame(
-            'DROP TABLE IF EXISTS "users"',
-            new SqliteGrammar()->compileDrop(
+            'DROP TABLE IF EXISTS `users`',
+            new MySqlGrammar()->compileDrop(
                 'users',
                 true
             )
@@ -248,8 +247,8 @@ final class SchemaGrammarTest extends TestCase
     public function testCompilesRename(): void
     {
         self::assertSame(
-            'ALTER TABLE "users" RENAME TO "members"',
-            new SqliteGrammar()->compileRename(
+            'ALTER TABLE `users` RENAME TO `members`',
+            new MySqlGrammar()->compileRename(
                 'users',
                 'members'
             )
