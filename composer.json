@@ -5,6 +5,7 @@
   "license": "MIT",
   "require": {
     "php": "^8.5.12",
+    "ext-openssl": "*",
     "ext-pdo": "*",
     "ext-sodium": "*",
     "nyholm/psr7": "^1.8",
@@ -17,6 +18,8 @@
     "psr/http-server-middleware": "^1.0.2",
     "psr/log": "^3.0.2",
     "psr/simple-cache": "^3.0",
+    "symfony/mailer": "^7.4.24",
+    "symfony/mime": "^7.4.24",
     "vlucas/phpdotenv": "^5.8"
   },
   "require-dev": {

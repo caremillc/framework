@@ -20,7 +20,32 @@ final class QueueServiceProvider extends ServiceProvider
         $container->singleton(JobRegistry::class, static fn (ContainerInterface $c): JobRegistry => new JobRegistry());
         $container->singleton(JobRunner::class, static function (ContainerInterface $c) use ($container): JobRunner {
             /** @param class-string<JobInterface> $class */
-            $resolve = static fn (string $class): JobInterface => $container->make($class);
+            // $resolve = static fn(string $class): JobInterface => $container->make($class);
+            $resolve = static function (
+                string $class
+            ) use ($container): JobInterface {
+                if (
+                    !class_exists($class)
+                    && !interface_exists($class)
+                ) {
+                    throw new \InvalidArgumentException(
+                        sprintf('Invalid job class "%s".', $class)
+                    );
+                }
+
+                $job = $container->make($class);
+
+                if (!$job instanceof JobInterface) {
+                    throw new \UnexpectedValueException(
+                        sprintf(
+                            'Job "%s" must implement JobInterface.',
+                            $class
+                        )
+                    );
+                }
+
+                return $job;
+            };
             return new JobRunner($container->make(JobRegistry::class), $resolve);
         });
         $container->singleton(DatabaseStore::class, static fn (ContainerInterface $c): DatabaseStore => new DatabaseStore($container->make(ConnectionManagerInterface::class)->connection()));
@@ -28,5 +53,7 @@ final class QueueServiceProvider extends ServiceProvider
         $container->singleton(DatabaseDriver::class, static fn (ContainerInterface $c): DatabaseDriver => new DatabaseDriver($container->make(JobFactory::class), $container->make(QueueStoreInterface::class)));
         $container->alias(QueueInterface::class, DatabaseDriver::class);
         $container->alias('queue', DatabaseDriver::class);
+
+
     }
 }
