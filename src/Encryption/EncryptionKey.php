@@ -10,7 +10,7 @@ final readonly class EncryptionKey
 {
     public function __construct(public string $id, #[\SensitiveParameter] private string $bytes)
     {
-        if (preg_match('/\A[A-Za-z0-9_-]{1,32}\z/', $id) !== 1 || strlen($bytes) !== 32) {
+        if (preg_match('/\A[A-Za-z0-9_-]{1,32}\z/', $id) !== 1 || strlen($bytes) !== 32 || $bytes === str_repeat("\0", 32)) {
             throw new EncryptionException('Invalid encryption key.');
         }
     }
@@ -22,6 +22,9 @@ final readonly class EncryptionKey
 
     public static function fromBase64(string $id, #[\SensitiveParameter] string $encoded): self
     {
+        if (strlen($encoded) !== 44) {
+            throw new EncryptionException('Invalid encryption key encoding.');
+        }
         $bytes = base64_decode($encoded, true);
         if ($bytes === false || base64_encode($bytes) !== $encoded) {
             throw new EncryptionException('Invalid encryption key encoding.');

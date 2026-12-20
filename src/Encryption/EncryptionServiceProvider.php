@@ -20,7 +20,7 @@ final class EncryptionServiceProvider extends ServiceProvider
             $id = $config->get('encryption.active_id');
             $encoded = $config->get('encryption.key');
             $previous = $config->get('encryption.previous', []);
-            if (!is_string($id) || !is_string($encoded) || !is_array($previous)) {
+            if (!is_string($id) || !is_string($encoded) || !is_array($previous) || count($previous) > 16) {
                 throw new EncryptionException('Invalid encryption configuration.');
             }
             $keys = [];

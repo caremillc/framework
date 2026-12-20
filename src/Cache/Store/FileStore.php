@@ -17,6 +17,7 @@ final readonly class FileStore implements CacheStoreInterface
 
     public function __construct(string $directory)
     {
+        clearstatcache(true, $directory);
         $path = realpath($directory);
         if ($path === false || !is_dir($path) || is_link($directory)) {
             throw new CacheException('Cache directory must exist.');
@@ -71,18 +72,26 @@ final readonly class FileStore implements CacheStoreInterface
      */
     private function locked(Closure $operation): mixed
     {
-        $path = $this->directory . '/cache.lock';
-        clearstatcache(true, $path);
-        if (is_link($path)) {
-            throw new CacheException('Invalid cache lock path.');
+        clearstatcache(true, $this->directory);
+        if (is_link($this->directory) || realpath($this->directory) !== $this->directory || !is_dir($this->directory)) {
+            throw new CacheException('Cache directory is unavailable.');
         }
+        $path = $this->directory . '/cache.lock';
+        self::assertRegularOrMissing($path);
         $handle = @fopen($path, 'c+b');
         if ($handle === false) {
             throw new CacheException('Cannot open cache lock.');
         }
         try {
+            $stat = fstat($handle);
+            if ($stat === false || ($stat['mode'] & 0170000) !== 0100000 || $stat['nlink'] > 1) {
+                throw new CacheException('Invalid cache lock file.');
+            }
             if (!flock($handle, LOCK_EX)) {
                 throw new CacheException('Cannot lock cache.');
+            }
+            if (PHP_OS_FAMILY !== 'Windows' && !@chmod($path, 0600)) {
+                throw new CacheException('Cannot restrict cache lock permissions.');
             }
             return $operation();
         } finally {
@@ -94,10 +103,7 @@ final readonly class FileStore implements CacheStoreInterface
     private function load(): array
     {
         $path = $this->directory . '/cache.json';
-        clearstatcache(true, $path);
-        if (is_link($path)) {
-            throw new CacheException('Invalid cache snapshot path.');
-        }
+        self::assertRegularOrMissing($path);
         if (!file_exists($path)) {
             return [];
         }
@@ -142,17 +148,55 @@ final readonly class FileStore implements CacheStoreInterface
             return false;
         }
         $path = $this->directory . '/cache.json';
-        $temp = $this->directory . '/cache.tmp';
-        clearstatcache(true, $temp);
-        clearstatcache(true, $path);
-        if (is_link($temp) || is_link($path)) {
-            throw new CacheException('Invalid cache snapshot path.');
+        self::assertRegularOrMissing($path);
+        $temp = $this->directory . '/cache-' . bin2hex(random_bytes(16)) . '.tmp';
+        $handle = @fopen($temp, 'x+b');
+        if ($handle === false) {
+            return false;
         }
         try {
-            return @file_put_contents($temp, $json) === strlen($json) && @rename($temp, $path);
+            if (PHP_OS_FAMILY !== 'Windows' && !@chmod($temp, 0600)) {
+                return false;
+            }
+            $length = strlen($json);
+            $offset = 0;
+            while ($offset < $length) {
+                $written = @fwrite($handle, substr($json, $offset, 65536));
+                if ($written === false || $written === 0) {
+                    return false;
+                }
+                $offset += $written;
+            }
+            if (!fflush($handle)) {
+                return false;
+            }
+            $closed = fclose($handle);
+            $handle = null;
+            if (!$closed) {
+                return false;
+            }
+            self::assertRegularOrMissing($path);
+            return @rename($temp, $path);
         } finally {
+            if (is_resource($handle)) {
+                fclose($handle);
+            }
             if (is_file($temp) && !is_link($temp)) {
                 @unlink($temp);
+            }
+        }
+    }
+
+    private static function assertRegularOrMissing(string $path): void
+    {
+        clearstatcache(true, $path);
+        if (is_link($path)) {
+            throw new CacheException('Invalid cache file path.');
+        }
+        if (file_exists($path)) {
+            $stat = @lstat($path);
+            if ($stat === false || ($stat['mode'] & 0170000) !== 0100000 || $stat['nlink'] > 1) {
+                throw new CacheException('Invalid cache file path.');
             }
         }
     }

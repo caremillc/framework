@@ -30,9 +30,8 @@ final readonly class Cache implements CacheInterface
             return $default;
         }
         try {
-            $value = @unserialize($item->payload);
-            return $value === false && $item->payload !== 'b:0;' ? $default : $value;
-        } catch (\Throwable) {
+            return CachePayloadCodec::decode($item->payload);
+        } catch (CacheException) {
             return $default;
         }
     }
@@ -45,12 +44,9 @@ final readonly class Cache implements CacheInterface
         if ($expires !== null && $expires <= $now) {
             return $this->delete($key);
         }
-        if (is_resource($value)) {
-            return false;
-        }
         try {
-            $payload = serialize($value);
-        } catch (\Throwable) {
+            $payload = CachePayloadCodec::encode($value);
+        } catch (CacheException) {
             return false;
         }
         try {
@@ -123,7 +119,8 @@ final readonly class Cache implements CacheInterface
 
     public function has(string $key): bool
     {
-        return $this->read($key) !== null;
+        $miss = new \stdClass();
+        return $this->get($key, $miss) !== $miss;
     }
 
     /** @param Closure(): mixed $compute */
