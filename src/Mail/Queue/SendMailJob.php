@@ -5,13 +5,16 @@ declare(strict_types=1);
 namespace Careminate\Mail\Queue;
 
 use Careminate\Mail\Address;
-use Careminate\Mail\Message;
 use Careminate\Mail\Contract\MailerInterface;
 use Careminate\Mail\Exception\MailException;
+use Careminate\Mail\Message;
 use Careminate\Queue\Contract\JobInterface;
+
 final readonly class SendMailJob implements JobInterface
 {
-    public function __construct(private MailerInterface $mailer) {}
+    public function __construct(private MailerInterface $mailer)
+    {
+    }
     /** @param array<string,mixed> $payload */
     public function handle(#[\SensitiveParameter] array $payload): void
     {

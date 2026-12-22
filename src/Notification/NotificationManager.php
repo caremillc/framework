@@ -3,29 +3,44 @@
 declare(strict_types=1);
 
 namespace Careminate\Notification;
+
+use Careminate\Notification\Channel\ThrottledChannel;
 use Careminate\Notification\Contract\ChannelInterface;
 use Careminate\Notification\Exception\NotificationException;
-use Careminate\Notification\Channel\ThrottledChannel;
 use Careminate\Security\Communication\DeliveryThrottle;
+
 final class NotificationManager
 {
     /** @var array<string, ChannelInterface> */
     private array $channels = [];
     /** @param list<string>|null $allowed */
-    public function __construct(private readonly ?array $allowed = null, private readonly ?DeliveryThrottle $throttle = null) {}
+    public function __construct(private readonly ?array $allowed = null, private readonly ?DeliveryThrottle $throttle = null)
+    {
+    }
     public function register(string $name, ChannelInterface $channel): void
     {
-        if (preg_match('/\A[a-z][a-z0-9_-]{0,31}\z/', $name) !== 1 || ($this->allowed !== null && !in_array($name, $this->allowed, true)) || isset($this->channels[$name])) { throw new NotificationException('Invalid or duplicate channel.'); }
+        if (preg_match('/\A[a-z][a-z0-9_-]{0,31}\z/', $name) !== 1 || ($this->allowed !== null && !in_array($name, $this->allowed, true)) || isset($this->channels[$name])) {
+            throw new NotificationException('Invalid or duplicate channel.');
+        }
         $this->channels[$name] = $this->throttle === null ? $channel : new ThrottledChannel($channel, $this->throttle);
     }
-    public function channel(string $name): ChannelInterface { return $this->channels[$name] ?? throw new NotificationException('Unknown notification channel.'); }
-    /** @param list<string> $names @return array<string, ChannelInterface> */
+    public function channel(string $name): ChannelInterface
+    {
+        return $this->channels[$name] ?? throw new NotificationException('Unknown notification channel.');
+    }
+    /**
+     * @param list<string> $names
+     *
+     * @return array<string, ChannelInterface>
+     */
     public function resolve(array $names): array
     {
         self::validateNames($names);
         $result = [];
         foreach ($names as $name) {
-            if (isset($result[$name])) { throw new NotificationException('Duplicate notification channel.'); }
+            if (isset($result[$name])) {
+                throw new NotificationException('Duplicate notification channel.');
+            }
             $result[$name] = $this->channel($name);
         }
         return $result;

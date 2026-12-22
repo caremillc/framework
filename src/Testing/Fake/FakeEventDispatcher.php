@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Careminate\Testing\Fake;
 
 use Careminate\Event\Contract\EventDispatcherInterface;
+
 final class FakeEventDispatcher implements EventDispatcherInterface
 {
     /** @var list<object> */
@@ -19,6 +20,12 @@ final class FakeEventDispatcher implements EventDispatcherInterface
         return $event;
     }
     /** @return list<object> */
-    public function events(): array { return $this->events; }
-    public function clear(): void { $this->events = []; }
+    public function events(): array
+    {
+        return $this->events;
+    }
+    public function clear(): void
+    {
+        $this->events = [];
+    }
 }

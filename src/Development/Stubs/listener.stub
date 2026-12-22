@@ -1,0 +1,13 @@
+<?php
+
+declare(strict_types=1);
+
+namespace {{namespace}};
+
+final class {{class}}
+{
+    public function __invoke({{event}} $event): void
+    {
+        throw new \LogicException('Listener not implemented.');
+    }
+}

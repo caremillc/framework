@@ -93,7 +93,7 @@ final class QueueHardeningTest extends TestCase
 
     public function testIncorrectResolvedHandlerRejected(): void
     {
-        $handler = new class implements JobInterface {
+        $handler = new class () implements JobInterface {
             public function handle(array $payload): void
             {
                 throw new \LogicException('Unexpected handler execution.');
@@ -108,7 +108,7 @@ final class QueueHardeningTest extends TestCase
     public function testWorkerReleasesFailedJobAndLogsFixedMessage(): void
     {
         $registry = new JobRegistry();
-        $handler = new class implements JobInterface {
+        $handler = new class () implements JobInterface {
             public function handle(array $payload): void
             {
                 throw new \RuntimeException('private payload and exception information');
@@ -118,7 +118,9 @@ final class QueueHardeningTest extends TestCase
         $job = new JobFactory($registry)->make('failure', ['secret' => 'example']);
         $store = $this->createMock(QueueStoreInterface::class);
         $store->expects(self::once())->method('reserve')->willReturn($job);
-        $store->expects(self::once())->method('release')->with($job, self::isType('int'));
+        $store->expects(self::once())->method('release')->with($job, self::callback(
+            static fn (mixed $value): bool => is_int($value)
+        ));
         $store->expects(self::never())->method('complete');
         $logger = $this->createMock(LoggerInterface::class);
         $logger->expects(self::once())->method('warning')->with('Queue job execution failed.');
@@ -132,7 +134,9 @@ final class QueueHardeningTest extends TestCase
         $job = new JobEnvelope(str_repeat('a', 32), 'example', '{', 1, new RetryPolicy());
         $store = $this->createMock(QueueStoreInterface::class);
         $store->expects(self::once())->method('reserve')->willReturn($job);
-        $store->expects(self::once())->method('release')->with($job, self::isType('int'));
+        $store->expects(self::once())->method('release')->with($job, self::callback(
+            static fn (mixed $value): bool => is_int($value)
+        ));
         $store->expects(self::never())->method('complete');
         $logger = $this->createStub(LoggerInterface::class);
         $logger->method('warning')->willThrowException(new \RuntimeException('logger failure'));

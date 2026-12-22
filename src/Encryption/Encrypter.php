@@ -12,7 +12,9 @@ use Careminate\Encryption\Exception\EncryptionException;
 
 final readonly class Encrypter implements EncrypterInterface
 {
-    public function __construct(private KeyProviderInterface $keys, private SodiumCipher $cipher = new SodiumCipher()) {}
+    public function __construct(private KeyProviderInterface $keys, private SodiumCipher $cipher = new SodiumCipher())
+    {
+    }
 
     public function encrypt(#[\SensitiveParameter] string $plaintext, string $context): string
     {

@@ -14,7 +14,11 @@ final readonly class QueuedNotifier
     public function __construct(private QueueInterface $queue, private NotificationManager $manager)
     {
     }
-    /** @param list<string> $channels @return array<string,string> */
+    /**
+     * @param list<string> $channels
+     *
+     * @return array<string, string>
+     */
     public function dispatch(Recipient $recipient, Notification $notification, array $channels, int $delay = 0): array
     {
         $result = [];

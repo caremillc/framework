@@ -1,16 +1,19 @@
 <?php
 
 declare(strict_types=1);
+
 namespace Careminate\Tests\Unit\Testing;
+
+use Careminate\Mail\Address;
+use Careminate\Mail\Message;
+use Careminate\Queue\JobFactory;
+use Careminate\Queue\JobRegistry;
 use Careminate\Testing\Fake\FakeEventDispatcher;
 use Careminate\Testing\Fake\FakeMailer;
 use Careminate\Testing\Fake\FakeQueue;
-use Careminate\Queue\JobFactory;
-use Careminate\Queue\JobRegistry;
 use Careminate\Tests\Fixtures\Queue\TestJob;
-use Careminate\Mail\Address;
-use Careminate\Mail\Message;
 use PHPUnit\Framework\TestCase;
+
 final class FakesTest extends TestCase
 {
     public function testEvents(): void

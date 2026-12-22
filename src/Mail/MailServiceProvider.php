@@ -4,13 +4,14 @@ declare(strict_types=1);
 
 namespace Careminate\Mail;
 
-use Careminate\Foundation\ServiceProvider;
 use Careminate\Config\Contract\RepositoryInterface;
+use Careminate\Foundation\ServiceProvider;
 use Careminate\Mail\Contract\MailerInterface;
-use Psr\Container\ContainerInterface;
-use Psr\Log\LoggerInterface;
 use Careminate\RateLimiting\Contract\RateLimiterInterface;
 use Careminate\Security\Communication\DeliveryThrottle;
+use Psr\Container\ContainerInterface;
+use Psr\Log\LoggerInterface;
+
 final class MailServiceProvider extends ServiceProvider
 {
     public function register(): void

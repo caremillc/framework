@@ -10,11 +10,11 @@ use Careminate\Encryption\EncryptionServiceProvider;
 use Careminate\Foundation\Application;
 use Careminate\Mail\Address;
 use Careminate\Mail\MailServiceProvider;
+use Careminate\Mail\Queue\SendMailJob;
 use Careminate\Notification\Contract\RecipientResolverInterface;
 use Careminate\Notification\NotificationServiceProvider;
 use Careminate\Notification\Queue\SendNotificationJob;
 use Careminate\Notification\Recipient;
-use Careminate\Mail\Queue\SendMailJob;
 use Careminate\Queue\JobRegistry;
 use Careminate\Queue\QueueServiceProvider;
 use Careminate\RateLimiting\Contract\RateLimiterInterface;
@@ -43,7 +43,7 @@ final class IsolatedSecurityApplication
         $container = $application->container();
         $container->instance(LoggerInterface::class, new NullLogger());
         $container->instance(RateLimiterInterface::class, new RateLimiter(new ArrayStore(), static fn (): int => 120));
-        $container->instance(RecipientResolverInterface::class, new class implements RecipientResolverInterface {
+        $container->instance(RecipientResolverInterface::class, new class () implements RecipientResolverInterface {
             public function resolve(string $id): ?Recipient
             {
                 return $id === 'account:1' ? new Recipient($id, new Address('recipient@example.invalid')) : null;

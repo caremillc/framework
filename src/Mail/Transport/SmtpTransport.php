@@ -10,6 +10,7 @@ use Careminate\Mail\Message;
 use Symfony\Component\Mailer\Transport\Smtp\EsmtpTransport;
 use Symfony\Component\Mime\Address as MimeAddress;
 use Symfony\Component\Mime\Email;
+
 final readonly class SmtpTransport implements TransportInterface
 {
     private EsmtpTransport $transport;
@@ -40,10 +41,18 @@ final readonly class SmtpTransport implements TransportInterface
     {
         try {
             $email = (new Email())->from(new MimeAddress($message->from->email, $message->from->name))->subject($message->subject);
-            foreach ($message->to as $recipient) { $email->addTo(new MimeAddress($recipient->email, $recipient->name)); }
-            if ($message->text !== null) { $email->text($message->text); }
-            if ($message->html !== null) { $email->html($message->html); }
-            foreach ($message->attachments as $attachment) { $email->attach($attachment->contents, $attachment->name, 'application/octet-stream'); }
+            foreach ($message->to as $recipient) {
+                $email->addTo(new MimeAddress($recipient->email, $recipient->name));
+            }
+            if ($message->text !== null) {
+                $email->text($message->text);
+            }
+            if ($message->html !== null) {
+                $email->html($message->html);
+            }
+            foreach ($message->attachments as $attachment) {
+                $email->attach($attachment->contents, $attachment->name, 'application/octet-stream');
+            }
             $this->transport->send($email);
         } catch (\Throwable) {
             // Do not chain transport exceptions containing credentials or message data.

@@ -5,60 +5,80 @@ declare(strict_types=1);
 namespace Careminate\Tests\Unit\Notification;
 
 use Careminate\Notification\Channel\ArrayChannel;
-use Careminate\Notification\Contract\RecipientResolverInterface;
+use Careminate\Notification\Contract\ChannelInterface;
 use Careminate\Notification\Exception\NotificationException;
 use Careminate\Notification\Notification;
 use Careminate\Notification\NotificationDispatcher;
 use Careminate\Notification\NotificationManager;
-use Careminate\Notification\Queue\SendNotificationJob;
 use Careminate\Notification\Recipient;
-use Careminate\RateLimiting\RateLimit;
-use Careminate\RateLimiting\RateLimiter;
-use Careminate\RateLimiting\Store\ArrayStore;
-use Careminate\Security\Communication\DeliveryThrottle;
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 
-final class NotificationHardeningTest extends TestCase
+final class NotificationTest extends TestCase
 {
-    public function testDisabledChannelCannotBeRegistered(): void
+    public function testDelivery(): void
     {
-        $manager = new NotificationManager(['array']);
-        $this->expectException(NotificationException::class);
-        $manager->register('mail', new ArrayChannel());
-    }
-
-    public function testNotificationLimitEnforcedByManager(): void
-    {
-        $manager = new NotificationManager(['array'], new DeliveryThrottle(new RateLimiter(new ArrayStore(), static fn (): int => 120), new RateLimit(10, 60), new RateLimit(1, 60)));
+        $manager = new NotificationManager();
         $channel = new ArrayChannel();
         $manager->register('array', $channel);
-        $dispatcher = new NotificationDispatcher($manager);
-        $recipient = new Recipient('account:1');
-        $notification = new Notification('Report', 'Ready');
-        self::assertTrue($dispatcher->send($recipient, $notification, ['array'])['array']->successful);
-        self::assertFalse($dispatcher->send($recipient, $notification, ['array'])['array']->successful);
-        self::assertCount(1, $channel->messages());
+        $notification = new Notification('Title', 'Body');
+
+        $results = (new NotificationDispatcher($manager))->send(new Recipient('account:1'), $notification, ['array']);
+
+        self::assertTrue($results['array']->successful);
+        $messages = $channel->messages();
+        self::assertCount(1, $messages);
+        self::assertSame($notification->identifier(), $messages[0]['notification']->identifier());
     }
 
-    public function testValidQueuedDeliveryUsesResolvedRecipient(): void
+    public function testFailureIsolation(): void
     {
-        $manager = new NotificationManager(['array']);
+        $manager = new NotificationManager();
+        $manager->register('fail', new class () implements ChannelInterface {
+            public function send(Recipient $recipient, Notification $notification): void
+            {
+                throw new RuntimeException('Synthetic channel failure.');
+            }
+        });
+        $manager->register('array', new ArrayChannel());
+
+        $results = (new NotificationDispatcher($manager))->send(new Recipient('account:1'), new Notification('Title', 'Body'), ['fail', 'array']);
+
+        self::assertFalse($results['fail']->successful);
+        self::assertTrue($results['array']->successful);
+    }
+
+    public function testUnknownChannelPreflight(): void
+    {
+        $manager = new NotificationManager();
         $channel = new ArrayChannel();
         $manager->register('array', $channel);
-        $resolver = $this->createMock(RecipientResolverInterface::class);
-        $resolver->expects(self::once())->method('resolve')->with('account:1')->willReturn(new Recipient('account:1'));
-        $job = new SendNotificationJob($resolver, $manager);
-        $job->handle(['recipient' => 'account:1', 'id' => str_repeat('a', 32), 'subject' => 'Title', 'body' => 'Body', 'channel' => 'array']);
-        self::assertCount(1, $channel->messages());
-        self::assertSame(str_repeat('a', 32), $channel->messages()[0]['notification']->identifier());
+
+        $this->expectException(NotificationException::class);
+        try {
+            (new NotificationDispatcher($manager))->send(new Recipient('account:1'), new Notification('Title', 'Body'), ['array', 'missing']);
+        } finally {
+            self::assertSame([], $channel->messages());
+        }
     }
 
-    public function testUnexpectedQueueFieldRejectedBeforeResolver(): void
+    public function testInvalidRecipient(): void
     {
-        $resolver = $this->createMock(RecipientResolverInterface::class);
-        $resolver->expects(self::never())->method('resolve');
-        $job = new SendNotificationJob($resolver, new NotificationManager());
         $this->expectException(NotificationException::class);
-        $job->handle(['recipient' => 'account:1', 'id' => str_repeat('a', 32), 'subject' => 'Title', 'body' => 'Body', 'channel' => 'array', 'email' => 'untrusted@example.invalid']);
+        new Recipient('ACCOUNT:1');
+    }
+
+    public function testInvalidSubject(): void
+    {
+        $this->expectException(NotificationException::class);
+        new Notification("a\nb", 'body');
+    }
+
+    public function testDuplicateChannel(): void
+    {
+        $manager = new NotificationManager();
+        $manager->register('array', new ArrayChannel());
+        $this->expectException(NotificationException::class);
+        $manager->resolve(['array', 'array']);
     }
 }

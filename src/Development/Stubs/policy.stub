@@ -1,0 +1,16 @@
+<?php
+
+declare(strict_types=1);
+
+namespace {{namespace}};
+
+final class {{class}} implements \Careminate\Authorization\Contract\PolicyInterface
+{
+    public function allows(
+        \Careminate\Authentication\Contract\AuthenticatableInterface $identity,
+        string $ability,
+        object $resource,
+    ): bool {
+        return false;
+    }
+}

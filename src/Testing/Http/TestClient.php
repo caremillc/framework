@@ -7,9 +7,12 @@ namespace Careminate\Testing\Http;
 use Careminate\Http\Contract\RequestFactoryInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
+
 final readonly class TestClient
 {
-    public function __construct(private RequestHandlerInterface $handler, private RequestFactoryInterface $requests) {}
+    public function __construct(private RequestHandlerInterface $handler, private RequestFactoryInterface $requests)
+    {
+    }
     public function send(ServerRequestInterface $request): TestResponse
     {
         return new TestResponse($this->handler->handle($request));

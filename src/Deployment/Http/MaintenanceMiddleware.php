@@ -11,8 +11,7 @@ use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\MiddlewareInterface;
 use Psr\Http\Server\RequestHandlerInterface;
 
-final readonly class MaintenanceMiddleware
-    implements MiddlewareInterface
+final readonly class MaintenanceMiddleware implements MiddlewareInterface
 {
     public function __construct(
         private MaintenanceMode $mode,

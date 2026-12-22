@@ -1,0 +1,17 @@
+<?php
+
+declare(strict_types=1);
+
+namespace {{namespace}};
+
+final class {{class}} extends \Careminate\Database\ORM\Model
+{
+    public static function metadata(): \Careminate\Database\ORM\ModelMetadata
+    {
+        return new \Careminate\Database\ORM\ModelMetadata(
+            table: '{{table}}',
+            fillable: [],
+            casts: ['id' => \Careminate\Database\ORM\AttributeCast::Integer],
+        );
+    }
+}

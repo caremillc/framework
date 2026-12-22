@@ -4,9 +4,10 @@ declare(strict_types=1);
 
 namespace Careminate\Deployment;
 
-use Careminate\Deployment\Contract\DeploymentManagerInterface;
 use Careminate\Deployment\Contract\DeploymentCheckInterface;
+use Careminate\Deployment\Contract\DeploymentManagerInterface;
 use Careminate\Deployment\Exception\DeploymentException;
+
 final class DeploymentManager implements DeploymentManagerInterface
 {
     /** @var array<string, \Closure(): DeploymentCheckInterface> */
@@ -23,7 +24,11 @@ final class DeploymentManager implements DeploymentManagerInterface
     {
         $results = [];
         foreach ($this->checks as $name => $factory) {
-            try { $passed = $factory()->check(); } catch (\Throwable) { $passed = false; }
+            try {
+                $passed = $factory()->check();
+            } catch (\Throwable) {
+                $passed = false;
+            }
             $results[] = new DeploymentResult($name, $passed);
         }
         return new DeploymentReport($results);

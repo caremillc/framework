@@ -48,7 +48,7 @@ final class AuthorizationHardeningTest extends TestCase
     public function testResourcePolicyDenialCannotBeOverriddenByBroadAbility(): void
     {
         $registry = new PolicyRegistry();
-        $registry->register(\stdClass::class, new class implements PolicyInterface {
+        $registry->register(\stdClass::class, new class () implements PolicyInterface {
             public function allows(AuthenticatableInterface $identity, string $ability, object $resource): bool
             {
                 return $ability === 'read' && $identity->identifier() === 42;

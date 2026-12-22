@@ -6,6 +6,7 @@ namespace Careminate\Filesystem\Upload;
 
 use Careminate\Filesystem\Upload\Exception\UploadException;
 use Careminate\Filesystem\Upload\Exception\UploadNotFoundException;
+use Psr\Http\Message\StreamInterface;
 use Psr\Http\Message\UploadedFileInterface;
 
 final readonly class PrivateUploadStorage
@@ -44,11 +45,8 @@ final readonly class PrivateUploadStorage
             if ($remaining < 1) {
                 throw new UploadException('Upload exceeds size limit.');
             }
-            $chunk = $stream->read(min(65536, $remaining));
-            if ($chunk === '') {
-                if (!$stream->eof()) {
-                    throw new UploadException('Upload stream stalled.');
-                }
+            $chunk = self::readChunk($stream, min(65536, $remaining));
+            if ($chunk === null) {
                 break;
             }
             $contents .= $chunk;
@@ -71,6 +69,26 @@ final readonly class PrivateUploadStorage
         $key = StorageKey::generate($extension);
         $this->publish($key, $contents);
         return new StoredUpload($key, $mime, $size, hash('sha256', $contents));
+    }
+
+    /**
+     * Reading changes the stream's position and can change its EOF state.
+     *
+     * @phpstan-impure
+     */
+    private static function readChunk(StreamInterface $stream, int $length): ?string
+    {
+        $chunk = $stream->read($length);
+
+        if ($chunk !== '') {
+            return $chunk;
+        }
+
+        if (!$stream->eof()) {
+            throw new UploadException('Upload stream stalled.');
+        }
+
+        return null;
     }
 
     public function read(string $key): string

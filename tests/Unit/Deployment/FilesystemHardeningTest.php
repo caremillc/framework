@@ -27,6 +27,10 @@ final class FilesystemHardeningTest extends TestCase
     protected function tearDown(): void
     {
         foreach (new \FilesystemIterator($this->root.'/public', \FilesystemIterator::SKIP_DOTS) as $file) {
+            if (!$file instanceof \SplFileInfo) {
+                throw new \RuntimeException('Unexpected filesystem iterator value.');
+            }
+
             if ($file->isDir()) {
                 rmdir($file->getPathname());
             } else {

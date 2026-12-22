@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Careminate\Testing\Database;
 
 use PDO;
+
 final class IsolatedSqlite
 {
     public static function connect(): PDO

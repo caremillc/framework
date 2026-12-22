@@ -36,13 +36,15 @@ final class FileLockHardeningTest extends TestCase
     public function testRejectsInvalidClaim(): void
     {
         $this->expectException(SchedulingException::class);
-        new FileLock($this->directory)->execute('invalid/name', 1, static function (): void {});
+        new FileLock($this->directory)->execute('invalid/name', 1, static function (): void {
+        });
     }
 
     public function testRejectsNegativeMinute(): void
     {
         $this->expectException(SchedulingException::class);
-        new FileLock($this->directory)->execute('example', -1, static function (): void {});
+        new FileLock($this->directory)->execute('example', -1, static function (): void {
+        });
     }
 
     public function testClaimPersistsAcrossInstances(): void
@@ -50,7 +52,9 @@ final class FileLockHardeningTest extends TestCase
         $first = new FileLock($this->directory);
         $second = new FileLock($this->directory);
         $runs = 0;
-        $task = static function () use (&$runs): void { $runs++; };
+        $task = static function () use (&$runs): void {
+            $runs++;
+        };
         self::assertSame(TaskStatus::Completed, $first->execute('example', 100, $task));
         self::assertSame(TaskStatus::Skipped, $second->execute('example', 100, $task));
         self::assertSame(TaskStatus::Skipped, $second->execute('example', 99, $task));
@@ -62,26 +66,31 @@ final class FileLockHardeningTest extends TestCase
     {
         $lock = new FileLock($this->directory);
         try {
-            $lock->execute('example', 100, static function (): void { throw new \RuntimeException('diagnostic'); });
+            $lock->execute('example', 100, static function (): void {
+                throw new \RuntimeException('diagnostic');
+            });
             self::fail('Expected task failure.');
         } catch (\RuntimeException $exception) {
             self::assertSame('diagnostic', $exception->getMessage());
         }
-        self::assertSame(TaskStatus::Skipped, $lock->execute('example', 100, static function (): void {}));
+        self::assertSame(TaskStatus::Skipped, $lock->execute('example', 100, static function (): void {
+        }));
     }
 
     public function testRejectsCorruptLockFile(): void
     {
         file_put_contents($this->directory . '/' . hash('sha256', 'example') . '.lock', 'invalid');
         $this->expectException(SchedulingException::class);
-        new FileLock($this->directory)->execute('example', 100, static function (): void {});
+        new FileLock($this->directory)->execute('example', 100, static function (): void {
+        });
     }
 
     public function testRejectsDirectoryInPlaceOfLockFile(): void
     {
         mkdir($this->directory . '/' . hash('sha256', 'example') . '.lock');
         $this->expectException(SchedulingException::class);
-        new FileLock($this->directory)->execute('example', 100, static function (): void {});
+        new FileLock($this->directory)->execute('example', 100, static function (): void {
+        });
     }
 
     public function testRejectsSymlinkWhereSupported(): void
@@ -92,6 +101,7 @@ final class FileLockHardeningTest extends TestCase
             self::markTestSkipped('Symbolic links are unavailable.');
         }
         $this->expectException(SchedulingException::class);
-        new FileLock($this->directory)->execute('example', 100, static function (): void {});
+        new FileLock($this->directory)->execute('example', 100, static function (): void {
+        });
     }
 }

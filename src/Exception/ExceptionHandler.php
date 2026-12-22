@@ -254,7 +254,6 @@ final class ExceptionHandler implements ExceptionHandlerInterface
             $parts = array_slice($parts, 1);
 
             $quality = 1.0;
-            $quality = 1.0;
 
             foreach ($parts as $parameter) {
                 $parameter = trim($parameter);
@@ -272,7 +271,7 @@ final class ExceptionHandler implements ExceptionHandlerInterface
                 $value = trim($matches[1]);
 
                 $quality = preg_match(
-                    '/^(?:0(?:.[0-9]{0,3})?|1(?:.0{0,3})?)$/D',
+                    '/^(?:0(?:\.[0-9]{0,3})?|1(?:\.0{0,3})?)$/D',
                     $value
                 ) === 1
                     ? (float) $value
@@ -281,15 +280,15 @@ final class ExceptionHandler implements ExceptionHandlerInterface
 
             $jsonMatch = match ($mediaType) {
                 'application/json' => 2,
-                'application/' => 1,
-                '/*' => 0,
+                'application/*' => 1,
+                '*/*' => 0,
                 default => -1,
             };
 
             $textMatch = match ($mediaType) {
                 'text/plain' => 2,
-                'text/' => 1,
-                '/*' => 0,
+                'text/*' => 1,
+                '*/*' => 0,
                 default => -1,
             };
 

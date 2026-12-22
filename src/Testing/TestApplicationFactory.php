@@ -7,8 +7,9 @@ namespace Careminate\Testing;
 use Careminate\Foundation\Application;
 use Careminate\Testing\Contract\ApplicationFactoryInterface;
 use Closure;
-use WeakMap;
 use LogicException;
+use WeakMap;
+
 final class TestApplicationFactory implements ApplicationFactoryInterface
 {
     /** @var WeakMap<Application, bool> */

@@ -178,18 +178,17 @@ final class DatabaseSecurityIntegrationTest extends TestCase
 
     public function testRollbackDoesNotPersistPartialWrite(): void
     {
-        $failed = false;
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('diagnostic rollback');
+
         try {
             $this->db->transaction(static function (ConnectionInterface $database): void {
                 $database->table('security_records')->insert(['owner_id' => 42, 'title' => 'partial', 'secret' => 'private']);
                 throw new RuntimeException('diagnostic rollback');
             });
-        } catch (RuntimeException) {
-            $failed = true;
+        } finally {
+            self::assertSame(3, $this->db->table('security_records')->count());
+            self::assertFalse($this->db->transactions()->isFailed());
         }
-
-        self::assertTrue($failed);
-        self::assertSame(3, $this->db->table('security_records')->count());
-        self::assertFalse($this->db->transactions()->isFailed());
     }
 }

@@ -1,0 +1,16 @@
+<?php
+
+declare(strict_types=1);
+
+namespace {{namespace}};
+
+final class {{class}} implements \Psr\Http\Server\MiddlewareInterface
+{
+    public function process(
+        \Psr\Http\Message\ServerRequestInterface $request,
+        \Psr\Http\Server\RequestHandlerInterface $handler,
+    ): \Psr\Http\Message\ResponseInterface {
+        // Pass-through placeholder: implement the intended middleware behavior.
+        return $handler->handle($request);
+    }
+}

@@ -13,7 +13,11 @@ final readonly class NotificationDispatcher implements NotificationDispatcherInt
     public function __construct(private NotificationManager $manager)
     {
     }
-    /** @param list<string> $channels @return array<string, DeliveryResult> */
+    /**
+     * @param list<string> $channels
+     *
+     * @return array<string, DeliveryResult>
+     */
     public function send(NotifiableInterface $recipient, NotificationInterface $notification, array $channels): array
     {
         $recipient = new Recipient($recipient->identifier(), $recipient->email());

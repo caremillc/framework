@@ -12,8 +12,8 @@ use Careminate\Security\Http\UnhandledExceptionMiddleware;
 use Careminate\Security\Logging\SecurityEventLogger;
 use Nyholm\Psr7\Factory\Psr17Factory;
 use PHPUnit\Framework\TestCase;
-use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Message\ResponseInterface;
+use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\MiddlewareInterface;
 use Psr\Http\Server\RequestHandlerInterface;
 use Psr\Log\NullLogger;
@@ -22,7 +22,7 @@ final class HttpPipelineIntegrationTest extends TestCase
 {
     private function wrap(MiddlewareInterface $middleware, RequestHandlerInterface $next): RequestHandlerInterface
     {
-        return new class($middleware, $next) implements RequestHandlerInterface {
+        return new class ($middleware, $next) implements RequestHandlerInterface {
             public function __construct(private MiddlewareInterface $middleware, private RequestHandlerInterface $next)
             {
             }

@@ -12,11 +12,17 @@ use Psr\Http\Server\RequestHandlerInterface;
 
 final readonly class RequestSizeMiddleware implements MiddlewareInterface
 {
-    public function __construct(private RequestSizePolicy $policy, private ResponseFactory $responses) {}
+    public function __construct(private RequestSizePolicy $policy, private ResponseFactory $responses)
+    {
+    }
 
     public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
     {
-        $status = $this->policy->rejection($request->getHeader('Content-Length'), $request->getBody()->getSize(), $request->hasHeader('Transfer-Encoding'));
+        $status = $this->policy->rejection(
+            array_values($request->getHeader('Content-Length')),
+            $request->getBody()->getSize(),
+            $request->hasHeader('Transfer-Encoding')
+        );
         if ($status === null) {
             return $handler->handle($request);
         }

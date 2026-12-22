@@ -303,7 +303,7 @@ final class ExceptionHandlerTest extends TestCase
         $response = $this->handler->render(
             new HttpException(403),
             $this->request(
-                'application/json;q=0, /;q=1'
+                'application/json;q=0, */*;q=1'
             )
         );
 
@@ -311,6 +311,26 @@ final class ExceptionHandlerTest extends TestCase
             'text/plain; charset=UTF-8',
             $response->getHeaderLine('Content-Type')
         );
+    }
+
+    public function testNegotiatesApplicationWildcard(): void
+    {
+        $response = $this->handler->render(
+            new HttpException(403),
+            $this->request('application/*;q=0.8, text/plain;q=0.2')
+        );
+
+        self::assertSame('application/json', $response->getHeaderLine('Content-Type'));
+    }
+
+    public function testMalformedQualityCannotSelectJson(): void
+    {
+        $response = $this->handler->render(
+            new HttpException(403),
+            $this->request('application/json;q=1x0, text/plain;q=0.5')
+        );
+
+        self::assertSame('text/plain; charset=UTF-8', $response->getHeaderLine('Content-Type'));
     }
 
     public function testRendersDebugJsonResponse(): void

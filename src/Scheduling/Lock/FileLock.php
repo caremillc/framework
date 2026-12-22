@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Careminate\Scheduling\Lock;
 
-use Closure;
 use Careminate\Scheduling\Contract\LockInterface;
 use Careminate\Scheduling\Exception\SchedulingException;
 use Careminate\Scheduling\TaskStatus;
+use Closure;
 
 final readonly class FileLock implements LockInterface
 {

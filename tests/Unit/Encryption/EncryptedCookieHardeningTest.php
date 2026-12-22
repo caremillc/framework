@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Careminate\Tests\Unit\Encryption;
 
-use Careminate\Encryption\EncryptionKey;
 use Careminate\Encryption\Encrypter;
+use Careminate\Encryption\EncryptionKey;
 use Careminate\Encryption\Exception\DecryptionException;
 use Careminate\Encryption\Http\EncryptedCookies;
 use Careminate\Encryption\KeyRing;

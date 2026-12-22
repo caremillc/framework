@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Careminate\Notification\Contract;
 
+use Careminate\Notification\DeliveryResult;
+
 interface NotificationDispatcherInterface
 {
     /**

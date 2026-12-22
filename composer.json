@@ -4,12 +4,14 @@
   "type": "library",
   "license": "MIT",
   "require": {
-    "php": "^8.5.12",
+    "php": "^8.4",
+    "dragonmantank/cron-expression": "^3.6.1",
+    "ext-ctype": "*",
+    "ext-fileinfo": "*",
     "ext-intl": "*",
     "ext-openssl": "*",
     "ext-pdo": "*",
     "ext-sodium": "*",
-    "dragonmantank/cron-expression": "^3.6.1",
     "nyholm/psr7": "^1.8",
     "nyholm/psr7-server": "^1.1",
     "psr/container": "^2.0.2",
@@ -43,7 +45,7 @@
   },
   "config": {
     "platform": {
-      "php": "8.5.12"
+      "php": "8.4.1"
     },
     "sort-packages": true
   },

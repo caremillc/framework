@@ -1,0 +1,13 @@
+<?php
+
+declare(strict_types=1);
+
+namespace {{namespace}};
+
+final class {{class}} extends \PHPUnit\Framework\TestCase
+{
+    public function testBehavior(): void
+    {
+        self::markTestIncomplete('Implement the intended behavior and assertions.');
+    }
+}
