@@ -13,7 +13,7 @@ final class ProductionGuardTest extends TestCase
 {
     private function guard(mixed $environment, mixed $debug): ProductionGuard
     {
-        $config = $this->createMock(RepositoryInterface::class);
+        $config = $this->createStub(RepositoryInterface::class);
         $config->method('get')->willReturnCallback(static fn (string $key): mixed => match ($key) {
             'app.environment' => $environment,
             'app.debug' => $debug,

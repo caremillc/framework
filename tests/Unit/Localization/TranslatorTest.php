@@ -76,6 +76,6 @@ final class TranslatorTest extends TestCase
     {
         $t = $this->translator();
         self::assertSame('مرحبًا Ada', $t->translate('messages.welcome', ['name' => 'Ada'], 'ar'));
-        self::assertSame('Hello Ada', $t->translate('messages.welcome',['name' => 'Ada']));
+        self::assertSame('Hello Ada', $t->translate('messages.welcome', ['name' => 'Ada']));
     }
 }

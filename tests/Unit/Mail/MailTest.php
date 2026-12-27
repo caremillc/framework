@@ -13,7 +13,7 @@ use Careminate\Mail\Queue\QueuedMailer;
 use Careminate\Mail\Queue\SendMailJob;
 use Careminate\Mail\Transport\ArrayTransport;
 use Careminate\Queue\Contract\QueueInterface;
-use Careminate\Queue\JobPayload;
+use Careminate\Queue\RetryPolicy;
 use PHPUnit\Framework\TestCase;
 
 final class MailTest extends TestCase
@@ -65,19 +65,49 @@ final class MailTest extends TestCase
     {
         $transport = new ArrayTransport();
         $job = new SendMailJob(new Mailer($transport));
-        $queue = $this->createMock(QueueInterface::class);
-        $queue->expects(self::once())->method('dispatch')->willReturnCallback(
-            static function (string $name, array $payload) use ($job): string {
-                self::assertSame('mail.send', $name);
-                $job->handle(JobPayload::decode(JobPayload::encode($payload)));
+
+        $queue = new class ($job) implements QueueInterface {
+            private int $calls = 0;
+
+            public function __construct(private readonly SendMailJob $job)
+            {
+            }
+
+            /**
+             * @param array<string, mixed> $payload
+             */
+            public function dispatch(
+                string $name,
+                array $payload = [],
+                int $delay = 0,
+                ?RetryPolicy $policy = null
+            ): string {
+                ++$this->calls;
+
+                TestCase::assertSame(1, $this->calls);
+
+                TestCase::assertSame('mail.send', $name);
+                TestCase::assertSame(0, $delay);
+                TestCase::assertNull($policy);
+
+                $this->job->handle($payload);
 
                 return 'synthetic-id';
             }
-        );
+        };
 
-        self::assertSame('synthetic-id', (new QueuedMailer($queue))->dispatch($this->builder()->build()));
+        $message = $this->builder()
+            ->to(new Address('second@example.invalid', 'Second Recipient'))
+            ->html('<p>Ready</p>')
+            ->build();
+
+        self::assertSame('synthetic-id', (new QueuedMailer($queue))->dispatch($message));
+
         $messages = $transport->messages();
+
         self::assertCount(1, $messages);
+        self::assertNotSame($message, $messages[0]);
+        self::assertEquals($message, $messages[0]);
         self::assertSame('Ready', $messages[0]->text);
     }
 

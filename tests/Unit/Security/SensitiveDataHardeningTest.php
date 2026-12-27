@@ -57,7 +57,7 @@ final class SensitiveDataHardeningTest extends TestCase
         );
         $factory = new Psr17Factory();
         $middleware = new UnhandledExceptionMiddleware(new ResponseFactory($factory, $factory), new SecurityEventLogger($logger));
-        $handler = $this->createMock(RequestHandlerInterface::class);
+        $handler = $this->createStub(RequestHandlerInterface::class);
         $handler->method('handle')->willThrowException(new \RuntimeException('secret database connection'));
 
         $response = $middleware->process($factory->createServerRequest('GET', 'https://example.test/'), $handler);
@@ -73,7 +73,7 @@ final class SensitiveDataHardeningTest extends TestCase
         $logger->method('log')->willThrowException(new \RuntimeException('private logger failure'));
         $factory = new Psr17Factory();
         $middleware = new UnhandledExceptionMiddleware(new ResponseFactory($factory, $factory), new SecurityEventLogger($logger));
-        $handler = $this->createMock(RequestHandlerInterface::class);
+        $handler = $this->createStub(RequestHandlerInterface::class);
         $handler->method('handle')->willThrowException(new \RuntimeException('private exception'));
         $response = $middleware->process($factory->createServerRequest('GET', 'https://example.test/'), $handler);
         self::assertSame(500, $response->getStatusCode());

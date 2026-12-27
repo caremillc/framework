@@ -25,7 +25,7 @@ final class DeliveryThrottleTest extends TestCase
 
     public function testStorageFailureIsClosed(): void
     {
-        $limiter = $this->createMock(RateLimiterInterface::class);
+        $limiter = $this->createStub(RateLimiterInterface::class);
         $limiter->method('consume')->willThrowException(new \RuntimeException('internal detail'));
         self::assertFalse((new DeliveryThrottle($limiter))->allow('mail', 'first'));
     }

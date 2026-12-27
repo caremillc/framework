@@ -16,7 +16,7 @@ final readonly class RequestSizePolicy
     /** @param list<string> $lengths */
     public function rejection(array $lengths, ?int $size, bool $transferEncoding): ?int
     {
-        if (count($lengths) > 1 || ($lengths !== [] && $transferEncoding)) {
+        if (($size !== null && $size < 0) || count($lengths) > 1 || ($lengths !== [] && $transferEncoding)) {
             return 400;
         }
         if ($lengths !== []) {

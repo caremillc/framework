@@ -17,7 +17,7 @@ final class ConfigurationHardeningTest extends TestCase
     /** @param array<string,mixed> $values */
     private function checkWith(array $values): bool
     {
-        $config = $this->createMock(RepositoryInterface::class);
+        $config = $this->createStub(RepositoryInterface::class);
         $config->method('get')->willReturnCallback(static fn (string $key, mixed $default = null): mixed => $values[$key] ?? $default);
 
         return (new ConfigurationCheck($config))->check();

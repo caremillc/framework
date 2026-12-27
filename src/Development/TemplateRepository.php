@@ -13,43 +13,52 @@ final readonly class TemplateRepository
     public function __construct(private array $overrides = [])
     {
         foreach ($overrides as $kind => $path) {
-            //  var_dump($path);
             if (GeneratorKind::tryFrom($kind) === null || $path === '') {
                 throw new GenerationException('Invalid generator template configuration.');
             }
         }
-
     }
-
 
     /** @param array<string, string> $values */
     public function render(GeneratorKind $kind, array $values): string
     {
-        // var_dump($kind->value);
-
-        $path = $this->overrides[$kind->value] ?? __DIR__ . '/Stubs/' . $kind->value . '.stub';
-        // var_dump($path);
-
+        $path = $this->overrides[$kind->value] ?? __DIR__.'/Stubs/'.$kind->value.'.stub';
         if (!is_file($path) || is_link($path) || !is_readable($path)) {
             throw new GenerationException('Generator template unavailable.');
         }
+        // Read one byte beyond the limit, starting at the beginning.
+        $template = @file_get_contents($path, false, null, 0, 65537);
+        if ($template === false) {
+            throw new GenerationException('Cannot read generator template.');
+        }
 
+        if (strlen($template) > 65536) {
+            throw new GenerationException('Generator template exceeds 65536 bytes.');
+        }
 
-        $template = @file_get_contents($path, false, null, 65537);
+        if (str_starts_with($template, "\xEF\xBB\xBF")) {
+            throw new GenerationException('Generator template has a UTF-8 BOM. Save it as UTF-8 without BOM.');
+        }
 
-        //  var_dump($template);
+        if (!str_starts_with($template, '<?php')) {
+            throw new GenerationException('Generator template must begin with <?php.');
+        }
 
-        if (
-            $template === false || strlen($template) > 65536
-            || !str_starts_with($template, '<?php') || str_contains($template, "\0")
-            || !str_contains($template, '{{namespace}}') || !str_contains($template, '{{class}}')
-        ) {
-            throw new GenerationException('Invalid generator template.');
+        if (str_contains($template, "\0")) {
+            throw new GenerationException('Generator template contains a null byte.');
+        }
+
+        if (!str_contains($template, '{{namespace}}')) {
+            throw new GenerationException('Generator template omits the {{namespace}} placeholder.');
+        }
+
+        if (!str_contains($template, '{{class}}')) {
+            throw new GenerationException('Generator template omits the {{class}} placeholder.');
         }
 
         $replacements = [];
         foreach ($values as $key => $value) {
-            $replacements['{{' . $key . '}}'] = $value;
+            $replacements['{{'.$key.'}}'] = $value;
         }
         foreach ($replacements as $placeholder => $value) {
             if (!str_contains($template, $placeholder)) {
@@ -61,22 +70,15 @@ final readonly class TemplateRepository
             throw new GenerationException('Unresolved generator template placeholder.');
         }
         try {
-            $tokens = token_get_all(
-                $source,
-                TOKEN_PARSE
-            );
-
-            if ($tokens === []) {
-                throw new GenerationException(
-                    'Generated PHP contains no tokens.'
-                );
+            $tokens = token_get_all($source, TOKEN_PARSE);
+            $opening = $tokens[0] ?? null;
+            if (!is_array($opening) || $opening[0] !== T_OPEN_TAG) {
+                throw new GenerationException('Generated source must begin with a PHP opening tag.');
             }
         } catch (ParseError) {
-            throw new GenerationException(
-                'Generated PHP does not parse.'
-            );
+            throw new GenerationException('Generated PHP does not parse.');
         }
 
-        return rtrim($source) . "\n";
+        return rtrim($source)."\n";
     }
 }

@@ -22,6 +22,7 @@ use Careminate\Tests\Fixtures\Console\BufferedOutput;
 use PHPUnit\Framework\TestCase;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
+use SplFileInfo;
 
 final class GeneratorTest extends TestCase
 {
@@ -45,29 +46,19 @@ final class GeneratorTest extends TestCase
     protected function tearDown(): void
     {
         $files = new RecursiveIteratorIterator(
-            new RecursiveDirectoryIterator(
-                $this->root,
-                RecursiveDirectoryIterator::SKIP_DOTS
-            ),
-            RecursiveIteratorIterator::CHILD_FIRST
+            new RecursiveDirectoryIterator($this->root, RecursiveDirectoryIterator::SKIP_DOTS),
+            RecursiveIteratorIterator::CHILD_FIRST,
         );
-
         foreach ($files as $file) {
-            if (!$file instanceof \SplFileInfo) {
-                throw new \RuntimeException(
-                    'Invalid directory iterator entry.'
-                );
+            if (!$file instanceof SplFileInfo) {
+                throw new \RuntimeException('Invalid directory iterator entry.');
             }
-
-            $path = $file->getPathname();
-
             if ($file->isLink() || !$file->isDir()) {
-                unlink($path);
+                unlink($file->getPathname());
             } else {
-                rmdir($path);
+                rmdir($file->getPathname());
             }
         }
-
         rmdir($this->root);
     }
 
@@ -171,6 +162,64 @@ final class GeneratorTest extends TestCase
             "<?php namespace App\\Events; final class Custom {}\n",
             file_get_contents($this->root.'/'.$relative),
         );
+    }
+
+    public function testTemplateAtSizeLimitIsAccepted(): void
+    {
+        $stub = $this->root.'/event.stub';
+        $template = str_pad('<?php namespace {{namespace}}; final class {{class}} {}', 65536);
+        self::assertSame(65536, file_put_contents($stub, $template));
+
+        $generator = new SourceGenerator(
+            new ExclusiveSourceWriter($this->root),
+            new TemplateRepository(['event' => $stub]),
+        );
+
+        $relative = $generator->generate(GeneratorKind::Event, 'Boundary');
+        self::assertSame(
+            "<?php namespace App\\Events; final class Boundary {}\n",
+            file_get_contents($this->root.'/'.$relative),
+        );
+    }
+
+    public function testOversizedTemplateIsRejectedWithoutCreatingFiles(): void
+    {
+        $stub = $this->root.'/event.stub';
+        $template = str_pad('<?php namespace {{namespace}}; final class {{class}} {}', 65537);
+        self::assertSame(65537, file_put_contents($stub, $template));
+
+        $generator = new SourceGenerator(
+            new ExclusiveSourceWriter($this->root),
+            new TemplateRepository(['event' => $stub]),
+        );
+
+        try {
+            $generator->generate(GeneratorKind::Event, 'Oversized');
+            self::fail('A template larger than the size limit was accepted.');
+        } catch (GenerationException $exception) {
+            self::assertStringContainsString('exceeds 65536 bytes', $exception->getMessage());
+        }
+
+        self::assertDirectoryDoesNotExist($this->root.'/app');
+    }
+
+    public function testUtf8BomTemplateIsRejectedWithoutCreatingFiles(): void
+    {
+        $stub = $this->root.'/event.stub';
+        file_put_contents($stub, "\xEF\xBB\xBF".'<?php namespace {{namespace}}; final class {{class}} {}');
+        $generator = new SourceGenerator(
+            new ExclusiveSourceWriter($this->root),
+            new TemplateRepository(['event' => $stub]),
+        );
+
+        try {
+            $generator->generate(GeneratorKind::Event, 'Custom');
+            self::fail('A template with a UTF-8 BOM was accepted.');
+        } catch (GenerationException $exception) {
+            self::assertStringContainsString('UTF-8 BOM', $exception->getMessage());
+        }
+
+        self::assertDirectoryDoesNotExist($this->root.'/app');
     }
 
     public function testUnresolvedPlaceholderDoesNotWriteFile(): void

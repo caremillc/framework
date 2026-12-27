@@ -6,13 +6,8 @@ namespace {{namespace}};
 
 final class {{class}}
 {
-    public function __invoke(
-        \Careminate\Http\ResponseFactory $responses
-    ): \Psr\Http\Message\ResponseInterface
+    public function __invoke(\Careminate\Http\ResponseFactory $responses): \Psr\Http\Message\ResponseInterface
     {
-        return $responses->json(
-            ['message' => 'Not implemented.'],
-            501
-        );
+        return $responses->json(['message' => 'Not implemented.'], 501);
     }
 }
